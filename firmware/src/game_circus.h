@@ -125,8 +125,8 @@ static void crc_draw(void)
                 int32_t rx, rh, ry;
                 if (!crc.ring[i].active) continue;
                 rx = crc.ring[i].x;
-                rh = crc.ring[i].small ? 44 : 58;
-                ry = gy - 18 - rh;
+                rh = crc.ring[i].small ? 62 : 76;
+                ry = gy - 14 - rh;
                 cv_rect(rx, ry, 5, rh, RGB(255, 110, 25));
                 cv_rect(rx + 2, ry, 10, 5, RGB(255, 220, 60));
                 cv_rect(rx + 2, ry + rh - 5, 10, 5, RGB(255, 120, 25));
@@ -140,8 +140,8 @@ static void crc_draw(void)
                 int32_t rx, rh, ry;
                 if (!crc.ring[i].active) continue;
                 rx = crc.ring[i].x;
-                rh = crc.ring[i].small ? 44 : 58;
-                ry = gy - 18 - rh;
+                rh = crc.ring[i].small ? 62 : 76;
+                ry = gy - 14 - rh;
                 cv_rect(rx + 9, ry, 5, rh, RGB(255, 150, 35));
             }
         }
@@ -215,12 +215,12 @@ static int circus_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
         return 0;
     }
     if (down_btns & (1u << BTN_PLAY)) {
-        if (crc.y == 0) { crc.vy = -1950; sfx_blip(80u, 30u); }
+        if (crc.y == 0) { crc.vy = -1760; sfx_blip(80u, 30u); }
     }
     if (crc.st != CRC_PLAY) return 0;
 
     if ((down_keys & (MASK_KEY_UP | MASK_KEY_F)) || (down_btns & (1u << BTN_ENV))) {
-        if (crc.y == 0) { crc.vy = -1950; sfx_blip(80u, 30u); }
+        if (crc.y == 0) { crc.vy = -1760; sfx_blip(80u, 30u); }
     }
 
     if ((uint32_t)(fm1_ms - crc.last_ms) >= 26u) {
@@ -283,17 +283,17 @@ static int circus_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
 
         /* Update rings & check jump-through */
         for (i = 0u; i < CRC_MAX_RING; i++) {
-            int32_t spd = 2 + (int32_t)(crc.stage > 3u ? 2u : (crc.stage - 1u)) + (move > 0 ? 1 : 0);
+            int32_t spd = 2 + (int32_t)(crc.stage > 2u ? 1u : 0u) + (move > 0 ? 1 : 0);
             if (!crc.ring[i].active) continue;
             crc.ring[i].x -= (int16_t)spd;
             if (crc.ring[i].x < -20) { crc.ring[i].active = 0u; continue; }
 
-            if (crc.ring[i].x <= CRC_CHAR_X + 20 && crc.ring[i].x + 12 >= CRC_CHAR_X + 6) {
-                int32_t rh = crc.ring[i].small ? 44 : 58;
-                int32_t ring_bot = CRC_GROUND_Y - 18;
+            if (crc.ring[i].x <= CRC_CHAR_X + 16 && crc.ring[i].x + 8 >= CRC_CHAR_X + 10) {
+                int32_t rh = crc.ring[i].small ? 62 : 76;
+                int32_t ring_bot = CRC_GROUND_Y - 14;
                 int32_t ring_top = ring_bot - rh;
-                /* Must be jumping through the opening (not on ground touching bottom fire) */
-                if (char_y_px > ring_bot - 4 || char_y_px - 28 < ring_top + 4) {
+                /* Forgiving pass-through: fail only if on ground or way above top */
+                if (char_y_px > ring_bot + 6 || char_y_px - 22 < ring_top - 4) {
                     crc_die();
                     if (crc.st != CRC_PLAY) return 0;
                     break;

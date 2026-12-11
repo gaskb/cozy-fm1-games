@@ -2,6 +2,11 @@
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.9.1] - 2026-12-11
+
+### Fixed
+- **Circus Charlie**: enlarged flaming hoops (`76px` / `62px`), tuned jump height, and made pass-through hitboxes much more forgiving (`FM-1_02700901`).
+
 ## [0.9] - 2026-12-11
 
 ### Added

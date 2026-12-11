@@ -12,10 +12,11 @@
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.9`
+## What's New in `v0.9.1`
 
-- **3 new classic arcade games (13-in-1)**: **Circus Charlie** (flaming rings, fire pots & circus march BGM), **Lady Bug** (maze with 90° rotating turnstile doors), and **Dig Dug** (tunnels, falling rocks & air pump).
-- **Package identity**: `FM-1_02700900` (`FM-1_027xyyzz`).
+- **Circus Charlie**: bigger flaming hoops and much more forgiving jump/pass-through hitboxes.
+- **13-in-1 Arcade**: includes Circus Charlie, Lady Bug, and Dig Dug alongside the original 10 games.
+- **Package identity**: `FM-1_02700901` (`FM-1_027xyyzz`).
 - **Per-game LED mapping**: active buttons and piano keys light up automatically for each game and menu screen.
 - **10-in-1 Arcade**: Snake, Tetris (Korobeiniki BGM), Arkanoid (`KNOB1` paddle), OutRun (4-voice FM + drums OST), Synth Hero (7/12-key rhythm), Frogger, Galaga, Pac-Man, Chrome Dino Run, and Flappy Bird.
 
@@ -81,10 +82,10 @@ Starting in `v0.8`, active buttons and piano keys light up automatically to matc
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9.1
 ```
 
-Output package: `build/cozy-fm1-games-0.9.fwsc` (identity `FM-1_02700900`).
+Output package: `build/cozy-fm1-games-0.9.1.fwsc` (identity `FM-1_02700901`).
 
 ## Credits & License
 
