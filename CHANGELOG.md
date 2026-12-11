@@ -2,6 +2,13 @@
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.9.2] - 2026-12-11
+
+### Changed
+- **Circus Charlie** (complete rewrite): unified world coordinates, fixed well-spaced fire pots, huge 84px/72px unclipped flaming hoops with bonus money bags, locked-momentum jump arcs, 20m checkpoints, and respawn invulnerability.
+- **Lady Bug** (complete rewrite): redesigned 15×15 maze with 100% reachable flowers and bypassable skulls (which also zap enemies for +100), real 4-way rotating turnstiles, staggered slower enemy bugs, freeze hearts (3s enemy freeze), and responsive held-key corner steering.
+- **Dig Dug** (complete rewrite): visible 2-tile connected harpoon hose, hold-or-tap auto-pump (`F` / `REC`) that stuns & pops enemies, slower fair enemy patrol with single-ghost blinking eyes, 0.9s rock wobble warning, and safe enemy-reset respawn (`FM-1_02700902`).
+
 ## [0.9.1] - 2026-12-11
 
 ### Fixed

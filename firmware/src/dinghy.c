@@ -200,7 +200,7 @@ static void app_main(void)
         } else if (current_game == GAME_CIRCUS) {
             if (circus_tick(down_btns, down_keys, keys, fm1_in.buttons, turn)) { current_game = GAME_MENU; draw_menu(); }
         } else if (current_game == GAME_LADYBUG) {
-            if (ladybug_tick(down_btns, down_keys, turn)) { current_game = GAME_MENU; draw_menu(); }
+            if (ladybug_tick(down_btns, down_keys, keys, fm1_in.buttons, turn)) { current_game = GAME_MENU; draw_menu(); }
         } else if (current_game == GAME_DIGDUG) {
             if (digdug_tick(down_btns, down_keys, keys, fm1_in.buttons, turn)) { current_game = GAME_MENU; draw_menu(); }
         }
