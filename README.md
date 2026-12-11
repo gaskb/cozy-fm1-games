@@ -2,7 +2,7 @@
 
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-orange?style=flat&logo=kofi)](https://ko-fi.com/gaskb)
 
-10-in-1 Arcade firmware for the **M-VAVE FM-1** pocket synthesizer, built on [Dinghy](https://github.com/zvenson/dinghy) (Felucca / SLOOP platform).
+13-in-1 Arcade firmware for the **M-VAVE FM-1** pocket synthesizer, built on [Dinghy](https://github.com/zvenson/dinghy) (Felucca / SLOOP platform).
 
 ![FM-1 Arcade on Real Hardware](photos/fm1-arcade-demo.gif)
 
@@ -12,10 +12,10 @@
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.8.2`
+## What's New in `v0.9`
 
-- **4-digit High Score HUD**: fixed `HI` display truncation at `999` in Arkanoid, Frogger, Galaga, and Pac-Man (now `0000`–`9999`).
-- **8-digit package identity (`FM-1_02700802`)**: `FM-1_027xyyzz` format and `fmhub.json` manifest.
+- **3 new classic arcade games (13-in-1)**: **Circus Charlie** (flaming rings, fire pots & circus march BGM), **Lady Bug** (maze with 90° rotating turnstile doors), and **Dig Dug** (tunnels, falling rocks & air pump).
+- **Package identity**: `FM-1_02700900` (`FM-1_027xyyzz`).
 - **Per-game LED mapping**: active buttons and piano keys light up automatically for each game and menu screen.
 - **10-in-1 Arcade**: Snake, Tetris (Korobeiniki BGM), Arkanoid (`KNOB1` paddle), OutRun (4-voice FM + drums OST), Synth Hero (7/12-key rhythm), Frogger, Galaga, Pac-Man, Chrome Dino Run, and Flappy Bird.
 
@@ -33,6 +33,9 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 8. **Pac-Man** — 19×19 maze, dots, blinking power pellets, 4 colored ghosts.
 9. **Dino Run** — Chrome offline T-Rex runner with jumping, ducking, cacti, pterodactyls, and day/night cycles.
 10. **Flappy Bird** — Classic pipe-dodging flyer with pentatonic synth notes on every flap.
+11. **Circus Charlie** — Ride the lion through flaming hoops and over fire pots to the 100m podium, with circus march BGM (`FX` toggles music).
+12. **Lady Bug** — 15×15 maze with green rotating doors that flip 90° to trap pursuing bugs, plus flowers, hearts, and skulls.
+13. **Dig Dug** — Dig underground tunnels, drop rocks on enemies, and pump them up with `F` / `REC`.
 
 All high scores are saved to flash (`STORE_MAGIC = "SNK1"`). Press **`HOME`** from any game to return to the Arcade menu.
 
@@ -69,16 +72,19 @@ Starting in `v0.8`, active buttons and piano keys light up automatically to matc
 | **Pac-Man** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
 | **Dino Run** | `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E`, `F` |
 | **Flappy Bird** | `ENV` | `C`, `C#`, `D`, `D#`, `E`, `F` |
+| **Circus Charlie** | `OCT−`, `OCT+`, `ENV`, `FX` | `C`, `C#`, `D#`, `E`, `F` |
+| **Lady Bug** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
+| **Dig Dug** | `OCT−`, `OCT+`, `ENV`, `SEL`, `REC` | `C`, `C#`, `D`, `D#`, `E`, `F` |
 
 ## Build
 
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.8.2
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9
 ```
 
-Output package: `build/cozy-fm1-games-0.8.2.fwsc` (identity `FM-1_02700802`).
+Output package: `build/cozy-fm1-games-0.9.fwsc` (identity `FM-1_02700900`).
 
 ## Credits & License
 

@@ -2,6 +2,14 @@
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.9] - 2026-12-11
+
+### Added
+- **Circus Charlie**: lion jump through flaming hoops & fire pots along the 100m arena with upbeat circus march chiptune BGM (`FX` toggles music).
+- **Lady Bug**: 15×15 maze with rotating turnstile doors that flip 90° to block pursuing bugs, flowers, hearts, and skulls.
+- **Dig Dug**: underground tunnel digging, falling rocks, and air-pump enemy inflation (`F` / `REC`).
+- Expanded Arcade menu to **13-in-1** (`FM-1_02700900`) with per-game LED lighting and 4-digit persistent high scores.
+
 ## [0.8.2] - 2026-11-27
 
 ### Fixed

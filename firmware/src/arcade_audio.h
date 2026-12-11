@@ -75,7 +75,18 @@ static const tet_step_t TETRIS_BGM[] = {
 #define TETRIS_BGM_LEN (sizeof(TETRIS_BGM) / sizeof(TETRIS_BGM[0]))
 #define BGM_EIGHTH_FRAMES (8200u)
 
-/* 0=off, 1=Tetris, 2=Magical Sound Shower, 3=Passing Breeze, 4=Splash Wave */
+/* Upbeat Circus March BGM (Entry of the Gladiators vibe) */
+static const tet_step_t CIRCUS_BGM[] = {
+    {72, 48, 1}, {71, 48, 1}, {70, 55, 1}, {69, 55, 1}, {68, 48, 1}, {67, 48, 1}, {66, 55, 1}, {65, 55, 1},
+    {64, 48, 2}, {67, 55, 2}, {72, 48, 2}, {76, 55, 2},
+    {74, 50, 1}, {73, 50, 1}, {72, 55, 1}, {71, 55, 1}, {74, 50, 2}, {71, 55, 2},
+    {67, 48, 2}, {72, 55, 2}, {76, 48, 2}, {0,  55, 2},
+    {79, 48, 2}, {76, 55, 1}, {79, 48, 1}, {81, 53, 2}, {77, 48, 2},
+    {74, 50, 2}, {71, 55, 1}, {74, 50, 1}, {76, 48, 2}, {72, 55, 2},
+};
+#define CIRCUS_BGM_LEN (sizeof(CIRCUS_BGM) / sizeof(CIRCUS_BGM[0]))
+
+/* 0=off, 1=Tetris, 2=Magical Sound Shower, 3=Passing Breeze, 4=Splash Wave, 5=Circus */
 static volatile uint8_t bgm_enabled = 0;
 static volatile uint32_t bgm_gen = 0;
 static uint32_t bgm_seen_gen = 0;
@@ -195,15 +206,20 @@ static void app_audio(int32_t *out, uint32_t n)
         }
 
         /* 2. BGM channel */
-        if (bgm_enabled == 1u) {
+        if (bgm_enabled == 1u || bgm_enabled == 5u) {
+            const tet_step_t *tbl = (bgm_enabled == 5u) ? CIRCUS_BGM : TETRIS_BGM;
+            uint32_t tlen = (bgm_enabled == 5u) ? CIRCUS_BGM_LEN : TETRIS_BGM_LEN;
+            uint32_t unit = (bgm_enabled == 5u) ? 6400u : BGM_EIGHTH_FRAMES;
             if (tet_rem == 0u) {
-                const tet_step_t *st = &TETRIS_BGM[tet_idx];
+                const tet_step_t *st;
+                if (tet_idx >= tlen) tet_idx = 0u;
+                st = &tbl[tet_idx];
                 tet_inc1 = note_inc(st->mel);
                 tet_inc2 = note_inc(st->bass);
-                tet_rem = (uint32_t)st->beats * BGM_EIGHTH_FRAMES;
+                tet_rem = (uint32_t)st->beats * unit;
                 tet_env1 = st->mel ? 3800 : 0;
                 tet_env2 = st->bass ? 2800 : 0;
-                tet_idx = (tet_idx + 1u) % TETRIS_BGM_LEN;
+                tet_idx = (tet_idx + 1u) % tlen;
             }
             tet_rem--;
             if (tet_rem < 400u) {

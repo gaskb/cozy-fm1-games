@@ -13,7 +13,10 @@ enum {
     GAME_GALAGA = 7,
     GAME_PACMAN = 8,
     GAME_DINO = 9,
-    GAME_FLAPPY = 10
+    GAME_FLAPPY = 10,
+    GAME_CIRCUS = 11,
+    GAME_LADYBUG = 12,
+    GAME_DIGDUG = 13
 };
 
 #define MASK_KEY_C   ((1u << 7)  | (1u << 19))
@@ -33,7 +36,10 @@ static struct {
     uint16_t hi_pacman;
     uint16_t hi_dino;
     uint16_t hi_flappy;
-} save_data = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
+    uint16_t hi_circus;
+    uint16_t hi_ladybug;
+    uint16_t hi_digdug;
+} save_data = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
 
 static uint32_t arcade_rng = 0x12345678u;
 
@@ -110,6 +116,15 @@ static void arcade_update_leds(uint8_t game)
             key_mask = MASK_KEY_C | MASK_KEY_D | MASK_KEY_E | MASK_KEY_F | MASK_KEY_UP;
         } else if (game == GAME_FLAPPY) {
             btn_mask |= (1u << BTN_ENV);
+            key_mask = MASK_KEY_C | MASK_KEY_D | MASK_KEY_E | MASK_KEY_F | MASK_KEY_UP;
+        } else if (game == GAME_CIRCUS) {
+            btn_mask |= (1u << BTN_OCT_DOWN) | (1u << BTN_OCT_UP) | (1u << BTN_ENV) | (1u << BTN_FX);
+            key_mask = MASK_KEY_C | MASK_KEY_E | MASK_KEY_F | MASK_KEY_UP;
+        } else if (game == GAME_LADYBUG) {
+            btn_mask |= (1u << BTN_OCT_DOWN) | (1u << BTN_OCT_UP) | (1u << BTN_ENV) | (1u << BTN_SEL);
+            key_mask = MASK_KEY_C | MASK_KEY_D | MASK_KEY_E | MASK_KEY_UP;
+        } else if (game == GAME_DIGDUG) {
+            btn_mask |= (1u << BTN_OCT_DOWN) | (1u << BTN_OCT_UP) | (1u << BTN_ENV) | (1u << BTN_SEL) | (1u << BTN_REC);
             key_mask = MASK_KEY_C | MASK_KEY_D | MASK_KEY_E | MASK_KEY_F | MASK_KEY_UP;
         }
     }
