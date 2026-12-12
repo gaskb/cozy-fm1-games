@@ -224,16 +224,17 @@ static void tetris_enter(void)
     fm1_led_key(BTN_PLAY, 0);
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(16, 36, 208, &FONT_L, "TETRIS", RGB(60, 230, 255), 1);
-    draw_text_box(16, 86, 208, &FONT_S, "C / E: MOVE   D: DROP", C_WHITE, 1);
+    draw_text_box(16, 86, 208, &FONT_S, "C / E: MOVE   D/F: 2X DROP", C_WHITE, 1);
     draw_text_box(16, 108, 208, &FONT_S, "C#-D# / KNOB1: ROTATE", C_WHITE, 1);
-    draw_text_box(16, 130, 208, &FONT_S, "F: HARD DROP  FX: MUSIC", RGB(160, 180, 255), 1);
+    draw_text_box(16, 130, 208, &FONT_S, "FX: MUSIC   PLAY: PAUSE", RGB(160, 180, 255), 1);
     draw_text_box(16, 152, 208, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 170), 1);
     draw_text_box(16, 192, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int tetris_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
+static int tetris_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
 {
     uint32_t drop_ms, dec;
+    uint8_t fast_drop;
     if (down_btns & (1u << BTN_HOME)) { bgm_set(0u); fm1_led_key(BTN_PLAY, 0); return 1; }
 
     if (down_btns & (1u << BTN_FX)) {
@@ -279,17 +280,18 @@ static int tetris_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
         if (tet_fits(tet.piece, tet.rot, tet.px, (int8_t)(tet.py + 1))) { tet.py++; moved = 1; tet.last_drop_ms = fm1_ms; }
         else { tet_lock(); return 0; }
     }
-    if ((down_keys & MASK_KEY_F) || (down_btns & (1u << BTN_REC))) {
-        while (tet_fits(tet.piece, tet.rot, tet.px, (int8_t)(tet.py + 1))) tet.py++;
-        tet_lock();
-        return 0;
-    }
 
     if (moved) tet_draw_board();
 
     dec = (uint32_t)tet.lines * 14u;
     if (dec > 360u) dec = 360u;
     drop_ms = 500u - dec;
+    fast_drop = ((keys_held & (MASK_KEY_D | MASK_KEY_F)) ||
+                 (btns_held & ((1u << BTN_SEL) | (1u << BTN_REC)))) ? 1u : 0u;
+    if (fast_drop) {
+        drop_ms /= 2u;
+        if (drop_ms < 60u) drop_ms = 60u;
+    }
     if ((uint32_t)(fm1_ms - tet.last_drop_ms) >= drop_ms) {
         tet.last_drop_ms = fm1_ms;
         if (tet_fits(tet.piece, tet.rot, tet.px, (int8_t)(tet.py + 1))) {

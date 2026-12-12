@@ -2,6 +2,12 @@
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.9.3] - 2026-12-12
+
+### Changed
+- **Home Menu LEDs**: illuminated both `PLAY` and `REC` buttons on the Arcade home menu (and bound `REC` to launch the selected game alongside `PLAY`).
+- **Tetris**: replaced instant hard-drop (`F` / `REC`) with controlled **2× fast drop** while holding `D` / `SEL` or `F` / `REC` (`FM-1_02700903`).
+
 ## [0.9.2] - 2026-12-11
 
 ### Changed

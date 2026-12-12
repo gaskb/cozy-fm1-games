@@ -80,7 +80,7 @@ static void draw_menu(void)
     if (menu_sel >= menu_top + 4u) menu_top = (uint8_t)(menu_sel - 3u);
 
     bgm_set(0u);
-    fm1_led_key(BTN_PLAY, 0);
+    fm1_led_key(BTN_PLAY, 1);
     arcade_update_leds(GAME_MENU);
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(12, 10, 216, &FONT_L, "ARCADE", RGB(255, 215, 70), 1);
@@ -170,7 +170,7 @@ static void app_main(void)
                 menu_sel = (uint8_t)((menu_sel + NUM_GAMES - 1u) % NUM_GAMES);
                 sfx_turn();
                 draw_menu();
-            } else if ((down_btns & (1u << BTN_PLAY)) || (down_keys & (MASK_KEY_E | MASK_KEY_F))) {
+            } else if ((down_btns & ((1u << BTN_PLAY) | (1u << BTN_REC))) || (down_keys & (MASK_KEY_E | MASK_KEY_F))) {
                 sfx_start();
                 launch_game(menu_sel);
             }
@@ -180,7 +180,7 @@ static void app_main(void)
         if (current_game == GAME_SNAKE) {
             if (snake_tick(down_btns, down_keys, turn)) { current_game = GAME_MENU; draw_menu(); }
         } else if (current_game == GAME_TETRIS) {
-            if (tetris_tick(down_btns, down_keys, turn)) { current_game = GAME_MENU; draw_menu(); }
+            if (tetris_tick(down_btns, down_keys, keys, fm1_in.buttons, turn)) { current_game = GAME_MENU; draw_menu(); }
         } else if (current_game == GAME_ARKANOID) {
             if (arkanoid_tick(down_btns, down_keys, keys, fm1_in.buttons, turn)) { current_game = GAME_MENU; draw_menu(); }
         } else if (current_game == GAME_OUTRUN) {

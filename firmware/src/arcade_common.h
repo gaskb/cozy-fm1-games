@@ -77,7 +77,7 @@ static void arcade_update_leds(uint8_t game)
     uint32_t i;
 
     if (game == GAME_MENU) {
-        btn_mask = (1u << BTN_ENV) | (1u << BTN_SEL);
+        btn_mask = (1u << BTN_ENV) | (1u << BTN_SEL) | (1u << BTN_REC);
         key_mask = MASK_KEY_UP | MASK_KEY_D | MASK_KEY_E | MASK_KEY_F;
     } else {
         btn_mask = (1u << BTN_HOME);
