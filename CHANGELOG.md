@@ -2,6 +2,11 @@
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.9.4] - 2026-12-12
+
+### Fixed
+- **Bootloader / Update screen font**: added missing `J`, `Q`, `Z`, and `-` glyphs to `firmware/loader/ldr_screen.c` so the FM-1 flash screen renders `COZY-FM1` cleanly instead of `CO Y FM1` (`FM-1_02700904`).
+
 ## [0.9.3] - 2026-12-12
 
 ### Changed

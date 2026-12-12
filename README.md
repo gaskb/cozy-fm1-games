@@ -12,12 +12,12 @@
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.9.3`
+## What's New in `v0.9.4`
 
-- **Home Menu LEDs**: `PLAY` and `REC` buttons are now both lit on the Arcade menu (and both launch the selected game).
-- **Tetris**: holding `D` / `SEL` or `F` / `REC` now drops pieces smoothly at **2× speed** instead of teleporting straight to the bottom.
-- **Circus Charlie, Lady Bug & Dig Dug**: rebuilt from scratch in `v0.9.2` for crisp, fair, arcade-accurate gameplay.
-- **Package identity**: `FM-1_02700903` (`FM-1_027xyyzz`).
+- **Update Loader Screen**: added missing `Z` and `-` (plus `J`, `Q`) glyphs to the bootloader font so the flashing screen renders **`COZY-FM1`** cleanly for all users.
+- **Home Menu LEDs**: `PLAY` and `REC` buttons are both lit on the Arcade menu (and both launch the selected game).
+- **Tetris**: holding `D` / `SEL` or `F` / `REC` drops pieces smoothly at **2× speed** instead of instant hard drop.
+- **Package identity**: `FM-1_02700904` (`FM-1_027xyyzz`).
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
@@ -81,10 +81,10 @@ Starting in `v0.8`, active buttons and piano keys light up automatically to matc
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9.3
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9.4
 ```
 
-Output package: `build/cozy-fm1-games-0.9.3.fwsc` (identity `FM-1_02700903`).
+Output package: `build/cozy-fm1-games-0.9.4.fwsc` (identity `FM-1_02700904`).
 
 ## Credits & License
 
