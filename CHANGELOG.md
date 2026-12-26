@@ -2,6 +2,15 @@
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.9.5] - 2026-12-26
+
+### Changed
+- **Audio Engine v2 (`arcade_audio.h`, `tools/mid2bgm.py`, `outrun_bgm.h`)**:
+  - Upgraded OutRun OST (*Magical Sound Shower*, *Passing Breeze*, *Splash Wave*) to **7-voice YM2151-inspired polyphonic FM** (feedback brass lead with delayed vibrato, counter-lead, punchy slap bass with sub-bass lift for small speakers, 3-voice polyphonic FM Electric Piano chords, bell/vibraphone) + **5-kit drum synth** (kick, pitched-body snare, closed/open hat, tom/conga).
+  - Fixed MIDI chord/octave clobbering so melodies and full 3-note chords play cleanly (also improves **Synth Hero**).
+  - Added **stereo panning + lightweight stereo arcade delay** (8 KB RAM) and soft-clipping.
+  - Upgraded **Tetris & Circus Charlie BGM** (modulated pulse lead, FM bass, soft kick/hat pulse) and **arcade SFX** (pitch sweeps & filtered noise bursts) (`FM-1_02700905`).
+
 ## [0.9.4] - 2026-12-12
 
 ### Fixed

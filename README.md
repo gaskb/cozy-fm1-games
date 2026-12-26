@@ -12,12 +12,12 @@
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.9.4`
+## What's New in `v0.9.5`
 
-- **Update Loader Screen**: added missing `Z` and `-` (plus `J`, `Q`) glyphs to the bootloader font so the flashing screen renders **`COZY-FM1`** cleanly for all users.
-- **Home Menu LEDs**: `PLAY` and `REC` buttons are both lit on the Arcade menu (and both launch the selected game).
-- **Tetris**: holding `D` / `SEL` or `F` / `REC` drops pieces smoothly at **2× speed** instead of instant hard drop.
-- **Package identity**: `FM-1_02700904` (`FM-1_027xyyzz`).
+- **Audio Engine v2**: OutRun OST (*Magical Sound Shower*, *Passing Breeze*, *Splash Wave*) upgraded to **7-voice YM2151-inspired polyphonic FM** (brass lead with feedback & delayed vibrato, FM slap bass, 3-voice polyphonic Electric Piano chords, vibraphone) + **5-kit drums** + **stereo panning & stereo delay**.
+- **Richer BGM & SFX across all games**: modulated pulse + FM bass + light percussion in Tetris & Circus Charlie, plus pitch-sweep and noise-burst arcade SFX.
+- **Update Loader Screen**: clean `COZY-FM1` bootloader font (`J`, `Q`, `Z`, `-` glyphs added in `v0.9.4`).
+- **Package identity**: `FM-1_02700905` (`FM-1_027xyyzz`).
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
@@ -26,7 +26,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 1. **Snake** — 19×17 grid, directional eyes, progressive speed, chiptune SFX, persistent high score.
 2. **Tetris** — Classic 10×20 board, all 7 tetrominoes with wall kicks, NEXT preview, **Korobeiniki 2-voice chiptune BGM** (`FX` toggles music), 2× fast drop (`D` / `F` / `SEL` / `REC`).
 3. **Arkanoid** — 5×9 colored bricks, smooth Q8 fixed-point physics, **rotary paddle control via `KNOB1` / `SELECT`**, 3 lives, level progression.
-4. **OutRun** — Pseudo-3D raster road racer with sunset parallax, palm trees, traffic car, checkpoints, and **Magical Sound Shower / Passing Breeze / Splash Wave** 4-voice FM + drums BGM (`FX` cycles radio).
+4. **OutRun** — Pseudo-3D raster road racer with sunset parallax, palm trees, traffic car, checkpoints, and **Magical Sound Shower / Passing Breeze / Splash Wave** 7-voice YM2151-style stereo FM + 5-kit drums BGM (`FX` cycles radio).
 5. **Synth Hero** — Guitar Hero-style rhythm game synced to the OutRun MIDI tracks! **BASE** mode (7 white keys `C..B`) & **HIGH** mode (12 chromatic keys including `#`/`b`).
 6. **Frogger** — Classic 13-row road & river crossing with 5 home lilypads.
 7. **Galaga** — Scrolling starfield, swaying alien formation, dive-bombers, twin-laser starfighter.
@@ -81,10 +81,10 @@ Starting in `v0.8`, active buttons and piano keys light up automatically to matc
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9.4
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9.5
 ```
 
-Output package: `build/cozy-fm1-games-0.9.4.fwsc` (identity `FM-1_02700904`).
+Output package: `build/cozy-fm1-games-0.9.5.fwsc` (identity `FM-1_02700905`).
 
 ## Credits & License
 
