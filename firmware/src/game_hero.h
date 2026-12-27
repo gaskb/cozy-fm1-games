@@ -198,9 +198,9 @@ static void hr_hit_lane(uint8_t lane)
         hr.judge = (best_d <= 14) ? 1u : 2u;
         hr.judge_t = 12u;
         hr.score = (uint16_t)(hr.score + (hr.judge == 1u ? 20u : 10u) + (hr.combo > 30u ? 30u : hr.combo));
-        if (hr.score > save_data.hi_hero) {
-            save_data.hi_hero = hr.score;
-            save_scores();
+        if (hr.score > save_data.hi[GID_HERO]) {
+            save_data.hi[GID_HERO] = hr.score;
+            scores_dirty = 1u;
         }
     } else {
         hr.combo = 0u;
@@ -217,8 +217,10 @@ static void hero_enter(void)
     hr_draw_title();
 }
 
-static int hero_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
+static int hero_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    int32_t enc_turn = in->turn;
     uint32_t i;
     if (down_btns & (1u << BTN_HOME)) {
         bgm_set(0u);

@@ -2,6 +2,19 @@
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.10.0] - 2026-12-27
+
+### Added
+- **5-Tab Categorized Menu (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`)**: 5 visible rows per screen, dynamic proportional scrollbar, category switching via `OCT−`/`OCT+`, `KNOB2`, or `C`/`E`, and `ARP` random-game launch.
+- **Gorillas** (`FM-1` tab): classic skyline artillery duel with **dual-knob controls** (`KNOB1` angle, `KNOB2` power), pixel-destructible building craters, wind indicator, smiling/shocked sun, and `1P VS CPU` + `2P DUEL` modes.
+- **Synth Simon** (`FM-1` tab): FM audio-visual memory game driven by the FM-1's physical key LEDs (with `fm1_led_key_glow` dim landmarks and bright flash on active notes) in **Classic (4 keys: `C4, E4, G4, C5`)** and **Maestro (7 keys: `C4..B4`)** modes.
+- **2048** (`PUZZLE` tab): cozy tile-sliding puzzle with alpha-blended colored tiles, pentatonic merge audio, 5-digit high score support, and endless mode past 2048.
+
+### Changed
+- **Unified Game Registry (`game_desc_t`) & Multi-Encoder Input (`arcade_input_t`)**: single Flash descriptor table for all 16 games, exposing all encoders (`SELECT`, `ALGORITHM`, `PRESETS`, `KNOB1..4`) uniformly to every game.
+- **Fixed-Size Save Table & Deferred Flash Persistence**: `save_data` upgraded to a stable 32-slot `hi[]` array (`version = 2`) so future game additions never wipe user high scores; flash writes now happen only on Game Over (once audio is silent) or when returning to `HOME`, eliminating mid-game audio glitches and flash wear.
+- Fixed OutRun HUD buffer size (`hud1[17]`) and SMK-37 `KEY_LED()` portability.
+
 ## [0.9.5] - 2026-12-26
 
 ### Changed

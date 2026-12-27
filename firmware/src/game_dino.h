@@ -55,7 +55,7 @@ static void dino_draw(void)
     uint16_t cac = dino.night ? RGB(90, 220, 120) : RGB(35, 130, 55);
     char h1[12] = "SCR 0000", h2[10] = "HI 0000";
     fmt_num(h1 + 4, dino.score, 4u);
-    fmt_num(h2 + 3, save_data.hi_dino, 4u);
+    fmt_num(h2 + 3, save_data.hi[GID_DINO], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -139,8 +139,11 @@ static void dino_enter(void)
     draw_text_box(16, 186, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int dino_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int dino_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     (void)enc_turn;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
     if (dino.st == DINO_TITLE || dino.st == DINO_OVER) {
@@ -185,7 +188,7 @@ static int dino_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held,
                 if ((dino.score % 250u) == 0u && dino.score > 0u) dino.night ^= 1u;
                 dino.speed = (uint16_t)(4u + (dino.score / 80u));
                 if (dino.speed > 9u) dino.speed = 9u;
-                if (dino.score > save_data.hi_dino) { save_data.hi_dino = dino.score; save_scores(); }
+                if (dino.score > save_data.hi[GID_DINO]) { save_data.hi[GID_DINO] = dino.score; scores_dirty = 1u; }
             }
         }
 
@@ -224,6 +227,7 @@ static int dino_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held,
                 dino.st = DINO_OVER;
                 fm1_led_key(BTN_PLAY, 0);
                 sfx_gameover();
+    arcade_save_when_silent();
                 dino_draw();
                 lcd_fill(20, 84, 200, 82, C_BLACK);
                 draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);

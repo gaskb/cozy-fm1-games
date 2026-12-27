@@ -75,6 +75,15 @@ static void sfx_brick(void)    { static const uint8_t n[1] = {84u}; sfx_trigger_
 static void sfx_wall(void)     { static const uint8_t n[1] = {58u}; sfx_trigger_ex(n, 1u, 18u, -2200, 0u); }
 static void sfx_crash(void)    { static const uint8_t n[3] = {48u, 43u, 38u}; sfx_trigger_ex(n, 3u, 72u, -2400, 1u); }
 static void sfx_check(void)    { static const uint8_t n[4] = {76u, 79u, 83u, 88u}; sfx_trigger_ex(n, 4u, 52u, 400, 0u); }
+static void sfx_tone(uint8_t note, uint16_t ms) { sfx_trigger_ex(&note, 1u, ms, 0, 2u); }
+static void sfx_throw(void)    { static const uint8_t n[2] = {67u, 74u}; sfx_trigger_ex(n, 2u, 45u, 2200, 0u); }
+static void sfx_boom(void)     { static const uint8_t n[3] = {45u, 40u, 34u}; sfx_trigger_ex(n, 3u, 95u, -3200, 1u); }
+static void sfx_merge(uint8_t exp)
+{
+    static const uint8_t PENTA[12] = {60u, 62u, 64u, 67u, 69u, 72u, 74u, 76u, 79u, 81u, 84u, 88u};
+    uint8_t n = PENTA[exp < 12u ? exp : 11u];
+    sfx_trigger_ex(&n, 1u, 48u, 1500, 0u);
+}
 
 /* ---- Tetris Korobeiniki & Circus March BGM ---- */
 typedef struct { uint8_t mel; uint8_t bass; uint8_t beats; } tet_step_t;
@@ -146,6 +155,12 @@ static void bgm_set(uint8_t song)
 {
     bgm_enabled = song;
     bgm_gen++;
+}
+
+static int arcade_audio_silent(void)
+{
+    return bgm_enabled == 0u && sfx_seq == sfx_seen && sfx_rem == 0u && sfx_amp == 0 &&
+           kick_rem == 0u && snr_rem == 0u && hat_rem == 0u && ohat_rem == 0u && tom_rem == 0u;
 }
 
 static void reset_bgm_state(void)
@@ -265,8 +280,13 @@ static void app_audio(int32_t *out, uint32_t n)
         if (sfx_amp > 0 && sfx_inc > 0u) {
             int32_t s_out;
             sfx_ph += sfx_inc;
-            s_out = (sfx_ph < 0x55555555u) ? 20000 : -20000;
-            if (sfx_noise_cur) s_out = (s_out >> 1) + (nz_raw >> 1);
+            if (sfx_noise_cur == 2u) {
+                int32_t fm_m = (fm_sine(sfx_ph << 1) * 9500) >> 15;
+                s_out = fm_sine(sfx_ph + ((uint32_t)fm_m << 16));
+            } else {
+                s_out = (sfx_ph < 0x55555555u) ? 20000 : -20000;
+                if (sfx_noise_cur == 1u) s_out = (s_out >> 1) + (nz_raw >> 1);
+            }
             s_out = (s_out * sfx_amp) >> 15;
             mix_l += s_out;
             mix_r += s_out;

@@ -53,7 +53,7 @@ static const uint16_t OR_CAR_COLS[3] = {
 static void or_draw_top(void)
 {
     int32_t sx;
-    char hud1[16] = "TIME 45  KMH 000";
+    char hud1[17] = "TIME 45  KMH 000";
     char hud2[14] = "SCR 0000";
     const char *trk = (orun.bgm_mode == 2u) ? "MAGICAL" :
                       (orun.bgm_mode == 3u) ? "BREEZE" :
@@ -245,6 +245,7 @@ static void or_gameover(void)
     bgm_set(0u);
     fm1_led_key(BTN_PLAY, 0);
     sfx_gameover();
+    arcade_save_when_silent();
     lcd_fill(16, 76, 208, 92, C_BLACK);
     draw_text_box(20, 82, 200, &FONT_L, "TIME OVER", RGB(255, 90, 90), 1);
     if (orun.new_hi) {
@@ -315,8 +316,8 @@ static void or_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
 
     /* Distance score & checkpoints */
     orun.score = (uint16_t)(orun.pos >> 7);
-    if (orun.score > save_data.hi_outrun) {
-        save_data.hi_outrun = orun.score;
+    if (orun.score > save_data.hi[GID_OUTRUN]) {
+        arcade_record_hi(GID_OUTRUN, orun.score);
         orun.new_hi = 1u;
     }
     if (orun.score >= orun.next_cp) {
@@ -361,7 +362,6 @@ static void or_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
         orun.last_sec_ms += 1000u;
         if (orun.time_s > 0u) orun.time_s--;
         if (orun.time_s == 0u) {
-            save_scores();
             or_draw_top();
             or_gameover();
             return;
@@ -387,12 +387,14 @@ static void outrun_enter(void)
     draw_text_box(12, 192, 216, &FONT_S, "PRESS PLAY TO DRIVE!", RGB(120, 255, 140), 1);
 }
 
-static int outrun_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int outrun_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     if (down_btns & (1u << BTN_HOME)) {
         bgm_set(0u);
         fm1_led_key(BTN_PLAY, 0);
-        save_scores();
         return 1;
     }
 

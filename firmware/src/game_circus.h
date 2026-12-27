@@ -97,7 +97,7 @@ static void crc_draw(void)
 
     fmt_num(h1 + 4, crc.score, 4u);
     h2[1] = (char)('0' + (crc.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi_circus > 9999u ? 9999u : save_data.hi_circus, 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_CIRCUS] > 9999u ? 9999u : save_data.hi[GID_CIRCUS], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -228,6 +228,7 @@ static void crc_die(void)
         bgm_set(0u);
         fm1_led_key(BTN_PLAY, 0);
         sfx_gameover();
+    arcade_save_when_silent();
         crc_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
         draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
@@ -260,8 +261,11 @@ static void circus_enter(void)
     draw_text_box(12, 186, 216, &FONT_S, "PRESS PLAY TO START", RGB(120, 255, 140), 1);
 }
 
-static int circus_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int circus_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     (void)enc_turn;
     if (down_btns & (1u << BTN_HOME)) { bgm_set(0u); fm1_led_key(BTN_PLAY, 0); return 1; }
     if (down_btns & (1u << BTN_FX)) {
@@ -305,7 +309,7 @@ static int circus_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
         /* Goal podium reached! */
         if (crc.world_x >= CRC_GOAL_X) {
             crc.score = (uint16_t)(crc.score + 500u);
-            if (crc.score > save_data.hi_circus) { save_data.hi_circus = crc.score; save_scores(); }
+            if (crc.score > save_data.hi[GID_CIRCUS]) { save_data.hi[GID_CIRCUS] = crc.score; scores_dirty = 1u; }
             crc.stage++;
             sfx_line();
             crc_reset_stage();
@@ -379,7 +383,7 @@ static int circus_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
                         pts = 300u;
                     }
                     crc.score = (uint16_t)(crc.score + pts);
-                    if (crc.score > save_data.hi_circus) { save_data.hi_circus = crc.score; save_scores(); }
+                    if (crc.score > save_data.hi[GID_CIRCUS]) { save_data.hi[GID_CIRCUS] = crc.score; scores_dirty = 1u; }
                     sfx_eat();
                 }
             }
@@ -398,7 +402,7 @@ static int circus_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
                 } else if (!crc.pot_cleared[i]) {
                     crc.pot_cleared[i] = 1u;
                     crc.score = (uint16_t)(crc.score + 50u);
-                    if (crc.score > save_data.hi_circus) { save_data.hi_circus = crc.score; save_scores(); }
+                    if (crc.score > save_data.hi[GID_CIRCUS]) { save_data.hi[GID_CIRCUS] = crc.score; scores_dirty = 1u; }
                     sfx_blip(88u, 22u);
                 }
             }

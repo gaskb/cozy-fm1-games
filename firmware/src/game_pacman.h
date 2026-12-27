@@ -81,7 +81,7 @@ static void pac_draw(void)
     char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
     fmt_num(h1 + 4, pac.score, 4u);
     h2[1] = (char)('0' + (pac.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi_pacman > 9999u ? 9999u : save_data.hi_pacman, 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_PACMAN] > 9999u ? 9999u : save_data.hi[GID_PACMAN], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -169,6 +169,7 @@ static void pac_die(void)
         pac.st = PAC_OVER;
         fm1_led_key(BTN_PLAY, 0);
         sfx_gameover();
+    arcade_save_when_silent();
         pac_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
         draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
@@ -200,8 +201,10 @@ static void pacman_enter(void)
     draw_text_box(16, 182, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int pacman_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
+static int pacman_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    int32_t enc_turn = in->turn;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
     if (pac.st == PAC_TITLE || pac.st == PAC_OVER) {
         if ((down_btns & (1u << BTN_PLAY)) || down_keys) pac_start();
@@ -254,7 +257,7 @@ static int pacman_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
             pac.fright_t = 40u;
             sfx_eat();
         }
-        if (pac.score > save_data.hi_pacman) { save_data.hi_pacman = pac.score; save_scores(); }
+        if (pac.score > save_data.hi[GID_PACMAN]) { save_data.hi[GID_PACMAN] = pac.score; scores_dirty = 1u; }
 
         if (pac.dots_left == 0u) {
             pac.score += 100u;

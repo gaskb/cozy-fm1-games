@@ -84,7 +84,7 @@ static void lb_draw(void)
     char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
     fmt_num(h1 + 4, lb.score, 4u);
     h2[1] = (char)('0' + (lb.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi_ladybug > 9999u ? 9999u : save_data.hi_ladybug, 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_LADYBUG] > 9999u ? 9999u : save_data.hi[GID_LADYBUG], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -194,6 +194,7 @@ static void lb_die(void)
         lb.st = LB_OVER;
         fm1_led_key(BTN_PLAY, 0);
         sfx_gameover();
+    arcade_save_when_silent();
         lb_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
         draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
@@ -226,8 +227,11 @@ static void ladybug_enter(void)
     draw_text_box(16, 190, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int ladybug_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int ladybug_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     static const int8_t DX[4] = {1, 0, -1, 0};
     static const int8_t DY[4] = {0, 1, 0, -1};
     uint8_t redraw = 0u;
@@ -306,10 +310,10 @@ static int ladybug_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_he
             return 0;
         }
 
-        if (lb.score > save_data.hi_ladybug) { save_data.hi_ladybug = lb.score; save_scores(); }
+        if (lb.score > save_data.hi[GID_LADYBUG]) { save_data.hi[GID_LADYBUG] = lb.score; scores_dirty = 1u; }
         if (lb.flowers_left == 0u) {
             lb.score += 200u;
-            if (lb.score > save_data.hi_ladybug) { save_data.hi_ladybug = lb.score; save_scores(); }
+            if (lb.score > save_data.hi[GID_LADYBUG]) { save_data.hi[GID_LADYBUG] = lb.score; scores_dirty = 1u; }
             lb.stage++;
             lb_init_map();
             lb_reset_pos();
@@ -392,7 +396,7 @@ static int ladybug_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_he
                     /* Skull zaps enemy bugs too! (+100 pts, respawns in pen) */
                     if (lb.map[lb.bug[i].y][lb.bug[i].x] == 3u) {
                         lb.score += 100u;
-                        if (lb.score > save_data.hi_ladybug) { save_data.hi_ladybug = lb.score; save_scores(); }
+                        if (lb.score > save_data.hi[GID_LADYBUG]) { save_data.hi[GID_LADYBUG] = lb.score; scores_dirty = 1u; }
                         lb.bug[i].x = 7; lb.bug[i].y = 7;
                         lb.bug[i].active = 0u;
                         lb.bug[i].release_ticks = 20u;

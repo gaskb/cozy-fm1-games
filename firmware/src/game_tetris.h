@@ -123,7 +123,7 @@ static void tet_draw_side(void)
     draw_text_box(136, 156, 98, &FONT_S, s, C_WHITE, 0);
 
     draw_text_box(136, 184, 98, &FONT_S, "HI", RGB(255, 215, 70), 0);
-    fmt_num(s, save_data.hi_tetris, 4u);
+    fmt_num(s, save_data.hi[GID_TETRIS], 4u);
     draw_text_box(136, 202, 98, &FONT_S, s, RGB(255, 215, 70), 0);
 
     draw_text_box(136, 222, 98, &FONT_S, tet.music_on ? "FX: BGM ON" : "FX: BGM OFF", RGB(120, 130, 160), 0);
@@ -149,6 +149,7 @@ static void tet_spawn(void)
         bgm_set(0u);
         fm1_led_key(BTN_PLAY, 0);
         sfx_gameover();
+    arcade_save_when_silent();
         lcd_fill(16, 84, 208, 78, C_BLACK);
         draw_text_box(20, 90, 200, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
         draw_text_box(20, 134, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
@@ -187,10 +188,10 @@ static void tet_lock(void)
         static const uint16_t PTS[5] = {0u, 10u, 30u, 50u, 80u};
         tet.lines = (uint16_t)(tet.lines + cleared);
         tet.score = (uint16_t)(tet.score + PTS[cleared > 4u ? 4u : cleared]);
-        if (tet.score > save_data.hi_tetris) {
-            save_data.hi_tetris = tet.score;
+        if (tet.score > save_data.hi[GID_TETRIS]) {
+            save_data.hi[GID_TETRIS] = tet.score;
             tet.new_hi = 1u;
-            save_scores();
+            scores_dirty = 1u;
         }
         sfx_line();
     } else {
@@ -231,8 +232,11 @@ static void tetris_enter(void)
     draw_text_box(16, 192, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int tetris_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int tetris_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     uint32_t drop_ms, dec;
     uint8_t fast_drop;
     if (down_btns & (1u << BTN_HOME)) { bgm_set(0u); fm1_led_key(BTN_PLAY, 0); return 1; }

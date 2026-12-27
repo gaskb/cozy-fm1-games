@@ -25,7 +25,7 @@ static void flp_draw(void)
     uint32_t strip, i;
     char h1[12] = "SCR 0000", h2[10] = "HI 0000";
     fmt_num(h1 + 4, flp.score, 4u);
-    fmt_num(h2 + 3, save_data.hi_flappy, 4u);
+    fmt_num(h2 + 3, save_data.hi[GID_FLAPPY], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -103,6 +103,7 @@ static void flp_gameover(void)
     flp.st = FLP_OVER;
     fm1_led_key(BTN_PLAY, 0);
     sfx_crash();
+    arcade_save_when_silent();
     flp_draw();
     lcd_fill(20, 84, 200, 82, C_BLACK);
     draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
@@ -121,8 +122,10 @@ static void flappy_enter(void)
     draw_text_box(16, 184, 208, &FONT_S, "PRESS PLAY TO FLY", RGB(120, 255, 140), 1);
 }
 
-static int flappy_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
+static int flappy_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    int32_t enc_turn = in->turn;
     (void)enc_turn;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
     if (flp.st == FLP_TITLE || flp.st == FLP_OVER) {
@@ -154,7 +157,7 @@ static int flappy_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
             if (!flp.pipe[i].passed && flp.pipe[i].x + FLP_PIPE_W < FLP_BIRD_X) {
                 flp.pipe[i].passed = 1u;
                 flp.score++;
-                if (flp.score > save_data.hi_flappy) { save_data.hi_flappy = flp.score; save_scores(); }
+                if (flp.score > save_data.hi[GID_FLAPPY]) { save_data.hi[GID_FLAPPY] = flp.score; scores_dirty = 1u; }
                 sfx_eat();
             }
             if (flp.pipe[i].x < -FLP_PIPE_W - 4) {

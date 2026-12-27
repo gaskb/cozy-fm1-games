@@ -36,7 +36,7 @@ static void snk_draw_hud(void)
 {
     char s1[12] = "SCORE 000", s2[10] = "HI 000";
     fmt_num(s1 + 6, snk.score, 3u);
-    fmt_num(s2 + 3, save_data.hi_snake, 3u);
+    fmt_num(s2 + 3, save_data.hi[GID_SNAKE], 3u);
     lcd_fill(0, 0, 240, 24, C_BLACK);
     draw_text_box(6, 4, 120, &FONT_S, s1, SNK_HUD, 0);
     draw_text_box(126, 4, 108, &FONT_S, s2, SNK_GOLD, 2);
@@ -129,6 +129,7 @@ static void snk_gameover(void)
     snk.st = SNK_OVER;
     fm1_led_key(BTN_PLAY, 0);
     sfx_gameover();
+    arcade_save_when_silent();
     lcd_fill(20, 74, 200, 108, C_BLACK);
     draw_text_box(24, 82, 192, &FONT_L, "GAME OVER", SNK_RED, 1);
     if (snk.new_hi) {
@@ -174,10 +175,10 @@ static void snk_step(void)
 
     if (ate) {
         snk.score++;
-        if (snk.score > save_data.hi_snake) {
-            save_data.hi_snake = snk.score;
+        if (snk.score > save_data.hi[GID_SNAKE]) {
+            save_data.hi[GID_SNAKE] = snk.score;
             snk.new_hi = 1u;
-            save_scores();
+            scores_dirty = 1u;
         }
         snk_draw_hud();
         snk_spawn_food();
@@ -200,8 +201,10 @@ static void snake_enter(void)
     fm1_led_key(BTN_PLAY, 0);
 }
 
-static int snake_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
+static int snake_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    int32_t enc_turn = in->turn;
     uint32_t dec, iv;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
 

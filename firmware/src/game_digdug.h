@@ -108,7 +108,7 @@ static void dd_draw(void)
     char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
     fmt_num(h1 + 4, dd.score, 4u);
     h2[1] = (char)('0' + (dd.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi_digdug > 9999u ? 9999u : save_data.hi_digdug, 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_DIGDUG] > 9999u ? 9999u : save_data.hi[GID_DIGDUG], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -218,6 +218,7 @@ static void dd_die(void)
         dd.st = DD_OVER;
         fm1_led_key(BTN_PLAY, 0);
         sfx_gameover();
+    arcade_save_when_silent();
         dd_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
         draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
@@ -254,7 +255,7 @@ static void dd_fire_pump(void)
                 if (dd.en[i].inflate >= 3u) {
                     dd.en[i].alive = 0u;
                     dd.score += 200u;
-                    if (dd.score > save_data.hi_digdug) { save_data.hi_digdug = dd.score; save_scores(); }
+                    if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
                     sfx_eat();
                 } else {
                     sfx_blip(92u, 22u);
@@ -291,8 +292,11 @@ static void digdug_enter(void)
     draw_text_box(16, 190, 208, &FONT_S, "PRESS PLAY TO START", RGB(120, 255, 140), 1);
 }
 
-static int digdug_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int digdug_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     static const int8_t DX[4] = {1, 0, -1, 0};
     static const int8_t DY[4] = {0, 1, 0, -1};
     uint8_t redraw = 0u;
@@ -357,7 +361,7 @@ static int digdug_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
         if (alive_cnt == 0u) {
             dd.stage++;
             dd.score += 300u;
-            if (dd.score > save_data.hi_digdug) { save_data.hi_digdug = dd.score; save_scores(); }
+            if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
             dd_init_stage();
             sfx_line();
             dd_draw();
@@ -385,7 +389,7 @@ static int digdug_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
                     if (dd.dirt[ny][nx]) {
                         dd.dirt[ny][nx] = 0u;
                         dd.score += 1u;
-                        if (dd.score > save_data.hi_digdug) { save_data.hi_digdug = dd.score; save_scores(); }
+                        if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
                         sfx_blip(56u, 8u);
                     }
                 }
@@ -425,7 +429,7 @@ static int digdug_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
                             dd.en[e].alive = 0u;
                             dd.rock[i].kills++;
                             dd.score = (uint16_t)(dd.score + (dd.rock[i].kills > 1u ? 800u : 400u));
-                            if (dd.score > save_data.hi_digdug) { save_data.hi_digdug = dd.score; save_scores(); }
+                            if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
                             sfx_eat();
                         }
                     }

@@ -61,7 +61,7 @@ static void frg_draw(void)
     char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
     fmt_num(h1 + 4, frg.score, 4u);
     h2[1] = (char)('0' + (frg.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi_frogger > 9999u ? 9999u : save_data.hi_frogger, 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_FROGGER] > 9999u ? 9999u : save_data.hi[GID_FROGGER], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -122,6 +122,7 @@ static void frg_die(void)
         frg.st = FR_OVER;
         fm1_led_key(BTN_PLAY, 0);
         sfx_gameover();
+    arcade_save_when_silent();
         frg_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
         draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
@@ -155,8 +156,10 @@ static void frogger_enter(void)
     draw_text_box(16, 182, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int frogger_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn)
+static int frogger_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    int32_t enc_turn = in->turn;
     (void)enc_turn;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
     if (frg.st == FR_TITLE || frg.st == FR_OVER) {
@@ -233,10 +236,10 @@ static int frogger_tick(uint32_t down_btns, uint32_t down_keys, int32_t enc_turn
             if (hit) frg_die();
         }
 
-        if (frg.score > save_data.hi_frogger) {
-            save_data.hi_frogger = frg.score;
+        if (frg.score > save_data.hi[GID_FROGGER]) {
+            save_data.hi[GID_FROGGER] = frg.score;
             frg.new_hi = 1u;
-            save_scores();
+            scores_dirty = 1u;
         }
         if (frg.st == FR_PLAY) frg_draw();
     }

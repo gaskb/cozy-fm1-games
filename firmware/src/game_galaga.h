@@ -52,7 +52,7 @@ static void gal_draw(void)
     char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
     fmt_num(h1 + 4, gal.score, 4u);
     h2[1] = (char)('0' + (gal.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi_galaga > 9999u ? 9999u : save_data.hi_galaga, 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_GALAGA] > 9999u ? 9999u : save_data.hi[GID_GALAGA], 4u);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -131,6 +131,7 @@ static void gal_die(void)
         gal.st = GAL_OVER;
         fm1_led_key(BTN_PLAY, 0);
         sfx_gameover();
+    arcade_save_when_silent();
         gal_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
         draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
@@ -163,8 +164,11 @@ static void galaga_enter(void)
     draw_text_box(16, 186, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int galaga_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int galaga_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
     if (gal.st == GAL_TITLE || gal.st == GAL_OVER) {
         if ((down_btns & (1u << BTN_PLAY)) || down_keys) gal_start();
@@ -233,7 +237,7 @@ static int galaga_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_hel
                         gal.shot[i].active = 0u;
                         gal.alive_cnt--;
                         gal.score = (uint16_t)(gal.score + (4u - r) * 10u);
-                        if (gal.score > save_data.hi_galaga) { save_data.hi_galaga = gal.score; save_scores(); }
+                        if (gal.score > save_data.hi[GID_GALAGA]) { save_data.hi[GID_GALAGA] = gal.score; scores_dirty = 1u; }
                         sfx_brick();
                         if (gal.alive_cnt == 0u) {
                             gal.wave++;

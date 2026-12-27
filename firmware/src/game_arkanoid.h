@@ -52,7 +52,7 @@ static void ark_draw_hud(void)
     fmt_num(s1 + 4, ark.score, 4u);
     s2[1] = (char)('0' + (ark.level % 10u));
     s2[4] = (char)('0' + (ark.lives % 10u));
-    fmt_num(s2 + 8, save_data.hi_arkanoid > 9999u ? 9999u : save_data.hi_arkanoid, 4u);
+    fmt_num(s2 + 8, save_data.hi[GID_ARKANOID] > 9999u ? 9999u : save_data.hi[GID_ARKANOID], 4u);
     lcd_fill(0, 0, 240, 24, C_BLACK);
     draw_text_box(6, 4, 96, &FONT_S, s1, RGB(140, 220, 255), 0);
     draw_text_box(102, 4, 132, &FONT_S, s2, RGB(255, 215, 70), 2);
@@ -127,6 +127,7 @@ static void ark_gameover(void)
     ark.st = ARK_OVER;
     fm1_led_key(BTN_PLAY, 0);
     sfx_gameover();
+    arcade_save_when_silent();
     lcd_fill(20, 84, 200, 92, C_BLACK);
     draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
     draw_text_box(24, 134, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
@@ -202,10 +203,10 @@ static void ark_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
                     ark_draw_brick(r, c, 0u);
                     ark.vy = -ark.vy;
                     ark.score = (uint16_t)(ark.score + (ARK_ROWS - r) * 5u);
-                    if (ark.score > save_data.hi_arkanoid) {
-                        save_data.hi_arkanoid = ark.score;
+                    if (ark.score > save_data.hi[GID_ARKANOID]) {
+                        save_data.hi[GID_ARKANOID] = ark.score;
                         ark.new_hi = 1u;
-                        save_scores();
+                        scores_dirty = 1u;
                     }
                     ark_draw_hud();
                     sfx_brick();
@@ -232,6 +233,7 @@ done_bricks:
                 ark_reset_ball();
                 ark_draw_hud();
                 sfx_gameover();
+    arcade_save_when_silent();
             } else {
                 ark.lives = 0u;
                 ark_draw_hud();
@@ -268,8 +270,11 @@ static void arkanoid_enter(void)
     draw_text_box(16, 186, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
-static int arkanoid_tick(uint32_t down_btns, uint32_t down_keys, uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
+static int arkanoid_tick(const arcade_input_t *in)
 {
+    uint32_t down_btns = in->down_btns, down_keys = in->down_keys;
+    uint32_t keys_held = in->held_keys, btns_held = in->held_btns;
+    int32_t enc_turn = in->turn;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
 
     if (ark.st == ARK_TITLE || ark.st == ARK_OVER) {
