@@ -2,6 +2,16 @@
 #pragma once
 #include <stdint.h>
 #include "outrun_bgm.h"
+#include "arcade_drums_pcm.h"
+
+/* Audio Engine v3:
+ * - 7-voice YM2151-inspired polyphonic FM with 7 dynamic instrument patches (Program Change),
+ *   4-stage ADSR envelopes, 3-op dual-modulator harmonics, feedback, Pitch Bend, and vibrato.
+ * - 6-channel stereo 22.05 kHz -> 44.1 kHz interpolated 8-bit PCM drum engine
+ *   (80s LinnDrum/SegaPCM kick, gated-reverb snare, clap, hi-hat with choke,
+ *    crash cymbal, pitch-shifted low/high tom & conga, bandpass-filtered 808 cowbell).
+ * - Stereo arcade delay in .pool + soft clipping.
+ */
 
 static const uint32_t INC_C9[12] = {
     815363807u, 863847862u, 915214929u, 969636441u, 1027294024u, 1088380105u,
@@ -29,13 +39,13 @@ static int32_t soft_clip(int32_t x)
     return x;
 }
 
-/* ---- Arcade SFX channel (tone + pitch sweep + noise burst) ---- */
+/* ---- Arcade SFX channel (tone + pitch sweep + noise burst + FM chime) ---- */
 #define SFX_MAX 8u
 static struct {
     uint8_t notes[SFX_MAX];
     uint16_t dur_frames[SFX_MAX];
     int32_t sweep;     /* phase-inc delta per sample */
-    uint8_t noise;     /* 1 = add filtered noise burst (explosions/crashes) */
+    uint8_t noise;     /* 0=pulse, 1=pulse+noise, 2=FM chime */
     uint8_t len;
 } sfx_q;
 
@@ -122,37 +132,89 @@ static uint32_t tet_idx = 0, tet_rem = 0, tet_beat = 0;
 static uint32_t tet_ph1 = 0, tet_inc1 = 0, tet_ph2 = 0, tet_inc2 = 0, tet_ph2m = 0;
 static int32_t tet_env1 = 0, tet_env2 = 0, tet_mod2 = 0;
 
-/* 7-voice YM2151-inspired FM synth + 5-kit drums for OutRun */
+/* ---- Audio Engine v3: 7 YM2151-inspired FM Patches ---- */
+typedef struct {
+    int16_t gain;        /* base amplitude at vel=127 */
+    int16_t atk;         /* attack ramp per sample */
+    int16_t dec;         /* decay ramp per 8 samples */
+    uint8_t sus_pct;     /* sustain level (0..255 of peak) */
+    int16_t rel;         /* release ramp per sample */
+    uint8_t m1_mul;      /* primary modulator ratio */
+    uint8_t m2_mul;      /* secondary harmonic modulator ratio (0=off) */
+    int16_t m1_init;     /* initial mod 1 index */
+    int16_t m1_floor;    /* sustain mod 1 index */
+    uint8_t m1_dec;      /* mod 1 decay per sample */
+    int16_t m2_init;     /* initial mod 2 index */
+    int16_t m2_floor;    /* sustain mod 2 index */
+    uint8_t m2_dec;      /* mod 2 decay per sample */
+    uint8_t fb_shift;    /* self-feedback right-shift (0=off, 2=strong, 3=warm, 4=soft) */
+    uint8_t vib;         /* 1 = delayed expressive vibrato */
+} fm_patch_t;
+
+#define FM_NPATCHES 7u
+static const fm_patch_t FM_PATCHES[FM_NPATCHES] = {
+    /* 0: BRASS  - 1986 YM2151 OutRun brass swell + harmonic bite + vibrato */
+    { 5400, 125,  2, 232, 22,  1, 2,  25500,  9200,  5,  13000, 3800,  6,  2, 1 },
+    /* 1: LEAD   - Cutting YM2151 saw/polysynth lead */
+    { 4900, 340,  3, 224, 24,  1, 3,  28500, 11800,  5,  11000, 4200,  6,  2, 1 },
+    /* 2: BASS   - Punchy FM slap/synth bass with tight sub body */
+    { 6400, 580,  7, 165, 34,  1, 2,  31000,  4600, 18,  11500, 1400, 15,  3, 0 },
+    /* 3: PIANO  - Crisp percussive FM acoustic piano */
+    { 4800, 680,  5,  52, 18,  1, 4,  23500,  3000, 11,  14500,  700, 20,  3, 0 },
+    /* 4: EP     - Glossy DX7 / YM2151 Electric Piano / Rhodes (7:1 tine) */
+    { 3500, 560,  3, 115, 13,  1, 7,  16500,  2500,  6,  11500,  450, 16,  0, 0 },
+    /* 5: BELL   - Shimmering FM Vibraphone / Bell */
+    { 3400, 660,  2,  36, 10,  3, 7,  18500,  2000,  8,  13500, 1100, 10,  0, 1 },
+    /* 6: PAD    - Lush slow-attack warm synth strings / pad */
+    { 3100,  56,  1, 245,  9,  1, 2,  11500,  6200,  3,   6200, 2800,  3,  4, 1 },
+};
+
+/* Voice-role level scaling (Q8, keeps chords & secondary voices balanced under Lead 1 & Bass) */
 #define FM_NVOICES 7u
+static const int16_t FM_ROLE_GAIN[FM_NVOICES] = { 256, 215, 256, 175, 175, 175, 195 };
+static const int16_t FM_PAN_L[FM_NVOICES]     = { 235, 256, 256, 256, 215, 130, 170 };
+static const int16_t FM_PAN_R[FM_NVOICES]     = { 256, 205, 256, 130, 215, 256, 256 };
+
+enum { ENV_OFF = 0, ENV_ATK = 1, ENV_DEC = 2, ENV_REL = 3 };
+
 static uint32_t or_ev_idx = 0, or_wait_frames = 0, vib_ph = 0;
 static struct {
-    uint32_t ph_c, ph_m, inc, age;
-    int32_t amp, gate, mod_env, prev_mod;
+    uint32_t ph_c, ph_m1, ph_m2, inc, age;
+    int32_t amp, peak, sus_lvl, mod1, mod2, prev_mod;
+    uint8_t env_st, patch, bend;
 } fm_v[FM_NVOICES];
 
-/* Stereo pan per voice (0..256) */
-static const int16_t FM_PAN_L[FM_NVOICES] = {235, 256, 256, 256, 220, 135, 175};
-static const int16_t FM_PAN_R[FM_NVOICES] = {256, 210, 256, 135, 220, 256, 256};
-
-/* 6-kit drum synth state */
-static uint32_t kick_ph = 0, kick_inc = 0, kick_rem = 0;
-static int32_t kick_amp = 0;
-static uint32_t snr_ph = 0, snr_rem = 0;
-static int32_t snr_amp = 0, snr_body = 0;
-static uint32_t hat_rem = 0, ohat_rem = 0;
-static int32_t hat_amp = 0, ohat_amp = 0;
-static uint32_t tom_ph = 0, tom_inc = 0, tom_rem = 0;
-static int32_t tom_amp = 0;
-static uint32_t cow_ph1 = 0, cow_ph2 = 0, cow_rem = 0;
-static int32_t cow_amp = 0;
+/* ---- 6-Channel Stereo 8-bit PCM Drum Engine (22.05 kHz -> 44.1 kHz interpolated) ---- */
+#define PCM_DRUM_CH 6u
+static struct {
+    const int8_t *pcm;
+    uint32_t len_q8;  /* (len - 1) << 8 */
+    uint32_t pos_q8;
+    uint32_t inc_q8;  /* 128 = 0.5 sample/tick = 22050 Hz at 44100 Hz FS */
+    int32_t gain;
+    int16_t pan_l, pan_r;
+} drm[PCM_DRUM_CH];
 
 static uint32_t lfsr = 0xACE1u;
-static int32_t nz_prev = 0;
 
-/* Compact stereo delay buffer (8 KB total -> crisp arcade stereo width) */
+/* Stereo arcade delay buffer in .pool (8 KB -> zero .bss cost!) */
 #define DLY_MASK 2047u
-static int16_t dly_l[2048], dly_r[2048];
+static int16_t dly_l[2048] __attribute__((section(".pool")));
+static int16_t dly_r[2048] __attribute__((section(".pool")));
 static uint32_t dly_pos = 0;
+
+static void trigger_pcm_drum(uint32_t slot, const int8_t *pcm, uint32_t len,
+                             uint32_t inc_q8, int32_t gain, int16_t pan_l, int16_t pan_r)
+{
+    if (slot >= PCM_DRUM_CH || len < 2u) return;
+    drm[slot].pcm = pcm;
+    drm[slot].len_q8 = (len - 1u) << 8;
+    drm[slot].pos_q8 = 0u;
+    drm[slot].inc_q8 = inc_q8;
+    drm[slot].gain = gain;
+    drm[slot].pan_l = pan_l;
+    drm[slot].pan_r = pan_r;
+}
 
 static void bgm_set(uint8_t song)
 {
@@ -168,25 +230,32 @@ static void bgm_set_paused(uint8_t paused)
 
 static int arcade_audio_silent(void)
 {
-    return (bgm_enabled == 0u || bgm_paused) && sfx_seq == sfx_seen && sfx_rem == 0u && sfx_amp == 0 &&
-           kick_rem == 0u && snr_rem == 0u && hat_rem == 0u && ohat_rem == 0u && tom_rem == 0u && cow_rem == 0u;
+    uint32_t d;
+    if ((bgm_enabled != 0u && !bgm_paused) || sfx_seq != sfx_seen || sfx_rem != 0u || sfx_amp != 0)
+        return 0;
+    for (d = 0u; d < PCM_DRUM_CH; d++) {
+        if (drm[d].pcm != 0) return 0;
+    }
+    return 1;
 }
 
 static void reset_bgm_state(void)
 {
+    static const uint8_t DEF_PATCH[FM_NVOICES] = {0u, 1u, 2u, 4u, 4u, 4u, 5u};
     uint32_t v;
     tet_idx = 0u; tet_rem = 0u; tet_beat = 0u;
     or_ev_idx = 0u; or_wait_frames = 0u;
     for (v = 0u; v < FM_NVOICES; v++) {
-        fm_v[v].gate = 0; fm_v[v].amp = 0; fm_v[v].mod_env = 0;
-        fm_v[v].prev_mod = 0; fm_v[v].age = 0u;
+        fm_v[v].env_st = ENV_OFF;
+        fm_v[v].amp = 0; fm_v[v].peak = 0; fm_v[v].sus_lvl = 0;
+        fm_v[v].mod1 = 0; fm_v[v].mod2 = 0; fm_v[v].prev_mod = 0;
+        fm_v[v].age = 0u;
+        fm_v[v].patch = DEF_PATCH[v];
+        fm_v[v].bend = 128u;
     }
-    kick_rem = 0u; kick_amp = 0;
-    snr_rem = 0u; snr_amp = 0; snr_body = 0;
-    hat_rem = 0u; hat_amp = 0;
-    ohat_rem = 0u; ohat_amp = 0;
-    tom_rem = 0u; tom_amp = 0;
-    cow_rem = 0u; cow_amp = 0;
+    for (v = 0u; v < PCM_DRUM_CH; v++) {
+        drm[v].pcm = 0;
+    }
 }
 
 static void trigger_or_event(const bgm_ev_t *ev)
@@ -194,45 +263,52 @@ static void trigger_or_event(const bgm_ev_t *ev)
     uint8_t ch = ev->ch;
     if (ch < FM_NVOICES) {
         if (ev->note == 0u || ev->vel == 0u) {
-            fm_v[ch].gate = 0;
+            if (fm_v[ch].env_st != ENV_OFF) fm_v[ch].env_st = ENV_REL;
         } else {
-            static const int32_t BASE_G[FM_NVOICES]   = {4400, 3100, 5200, 2100, 2100, 2100, 2200};
-            static const int32_t INIT_MOD[FM_NVOICES] = {24000, 17500, 31000, 18500, 18500, 18500, 16000};
+            const fm_patch_t *pt = &FM_PATCHES[fm_v[ch].patch < FM_NPATCHES ? fm_v[ch].patch : 0u];
             uint32_t inc = note_inc(ev->note);
-            if (ch == 1u) inc += inc >> 10; /* subtle warm detune on Lead 2 */
+            int32_t g;
+            if (ch == 1u || fm_v[ch].patch == 6u) inc += inc >> 10; /* warm stereo detune */
+            g = (((int32_t)pt->gain * (int32_t)FM_ROLE_GAIN[ch]) >> 8);
+            g = (g * (int32_t)ev->vel) >> 7;
             fm_v[ch].inc = inc;
-            fm_v[ch].gate = (BASE_G[ch] * (int32_t)ev->vel) >> 7;
-            fm_v[ch].mod_env = INIT_MOD[ch];
+            fm_v[ch].peak = g;
+            fm_v[ch].sus_lvl = (g * (int32_t)pt->sus_pct) >> 8;
+            fm_v[ch].env_st = ENV_ATK;
+            fm_v[ch].mod1 = pt->m1_init;
+            fm_v[ch].mod2 = pt->m2_init;
             fm_v[ch].age = 0u;
         }
     } else if (ch == 7u) {
-        int32_t vscale = (ev->vel > 24u) ? (int32_t)ev->vel : 64;
-        if (ev->note == 1u) {        /* Kick: punchy pitch drop 210->50 Hz */
-            kick_ph = 0u;
-            kick_inc = 20500000u;
-            kick_rem = 3600u;
-            kick_amp = (8200 * vscale) >> 7;
-        } else if (ev->note == 2u) { /* Snare: 185Hz body + crisp noise wires */
-            snr_ph = 0u;
-            snr_rem = 3400u;
-            snr_amp = (5600 * vscale) >> 7;
-            snr_body = (4400 * vscale) >> 7;
-        } else if (ev->note == 3u) { /* Closed Hi-Hat */
-            hat_rem = 1100u;
-            hat_amp = (2600 * vscale) >> 7;
-        } else if (ev->note == 4u) { /* Open Hat / Crash */
-            ohat_rem = 7200u;
-            ohat_amp = (2800 * vscale) >> 7;
-        } else if (ev->note == 5u) { /* Tom / Conga */
-            tom_ph = 0u;
-            tom_inc = 25000000u;
-            tom_rem = 3800u;
-            tom_amp = (4600 * vscale) >> 7;
-        } else if (ev->note == 6u) { /* 808-style Cowbell / Clave (540Hz + 800Hz) */
-            cow_ph1 = 0u;
-            cow_ph2 = 0u;
-            cow_rem = 2800u;
-            cow_amp = (3800 * vscale) >> 7;
+        int32_t vscale = (ev->vel > 20u) ? (int32_t)ev->vel : 64;
+        if (ev->note == 1u) {        /* Kick */
+            trigger_pcm_drum(0u, PCM_KICK, PCM_KICK_LEN, 128u, (10800 * vscale) >> 7, 256, 256);
+        } else if (ev->note == 2u) { /* 80s Gated-Reverb Snare */
+            trigger_pcm_drum(1u, PCM_SNARE, PCM_SNARE_LEN, 128u, (8800 * vscale) >> 7, 256, 256);
+        } else if (ev->note == 7u) { /* Arcade Handclap / Rimshot */
+            trigger_pcm_drum(1u, PCM_CLAP, PCM_CLAP_LEN, 128u, (7200 * vscale) >> 7, 225, 256);
+        } else if (ev->note == 3u) { /* Closed Hat / Shaker (chokes Open Hat on slot 2!) */
+            trigger_pcm_drum(2u, PCM_CHAT, PCM_CHAT_LEN, 128u, (4200 * vscale) >> 7, 175, 256);
+        } else if (ev->note == 4u) { /* Open Hat */
+            trigger_pcm_drum(2u, PCM_OHAT, PCM_OHAT_LEN, 128u, (4600 * vscale) >> 7, 175, 256);
+        } else if (ev->note == 8u) { /* Crash / Ride Cymbal */
+            trigger_pcm_drum(3u, PCM_CRASH, PCM_CRASH_LEN, 128u, (5200 * vscale) >> 7, 256, 185);
+        } else if (ev->note == 5u) { /* Low / Mid Tom */
+            trigger_pcm_drum(4u, PCM_TOM, PCM_TOM_LEN, 104u, (6800 * vscale) >> 7, 256, 175);
+        } else if (ev->note == 9u) { /* High Tom / Conga */
+            trigger_pcm_drum(4u, PCM_TOM, PCM_TOM_LEN, 168u, (6500 * vscale) >> 7, 175, 256);
+        } else if (ev->note == 6u) { /* Bandpass 808 Cowbell / Clave */
+            trigger_pcm_drum(5u, PCM_COWBELL, PCM_COWBELL_LEN, 128u, (5800 * vscale) >> 7, 190, 256);
+        }
+    } else if (ch == 8u) {
+        /* Patch Change */
+        if (ev->note < FM_NVOICES && ev->vel < FM_NPATCHES) {
+            fm_v[ev->note].patch = ev->vel;
+        }
+    } else if (ch == 9u) {
+        /* Pitch Bend (0..255, 128=center) */
+        if (ev->note < FM_NVOICES) {
+            fm_v[ev->note].bend = ev->vel;
         }
     }
 }
@@ -262,15 +338,14 @@ static void app_audio(int32_t *out, uint32_t n)
 
     for (i = 0u; i < n; i++) {
         int32_t mix_l = 0, mix_r = 0;
-        int32_t nz_raw, nz_hp;
+        int32_t nz_raw;
+        uint32_t d;
 
-        /* Shared LFSR + 1st-order high-pass noise for crisp hats/snare/SFX */
+        /* Shared LFSR noise for explosion SFX */
         lfsr = (lfsr >> 1) ^ (-(lfsr & 1u) & 0xB400u);
         nz_raw = (int32_t)((lfsr & 0xFFu) << 7) - 16384;
-        nz_hp = nz_raw - nz_prev;
-        nz_prev = nz_raw;
 
-        /* 1. Arcade SFX channel (tone + pitch sweep + optional explosion noise) */
+        /* 1. Arcade SFX channel */
         if (sfx_rem > 0u) {
             sfx_rem--;
             if (sfx_sweep_cur != 0) {
@@ -309,7 +384,7 @@ static void app_audio(int32_t *out, uint32_t n)
 
         /* 2. BGM channel */
         if (!bgm_paused && (bgm_enabled == 1u || bgm_enabled == 5u)) {
-            /* Tetris / Circus: warm pulse lead + punchy FM bass + soft rhythm pulse */
+            /* Tetris / Circus: warm pulse lead + punchy FM bass + crisp PCM kick/hat */
             const tet_step_t *tbl = (bgm_enabled == 5u) ? CIRCUS_BGM : TETRIS_BGM;
             uint32_t tlen = (bgm_enabled == 5u) ? CIRCUS_BGM_LEN : TETRIS_BGM_LEN;
             uint32_t unit = (bgm_enabled == 5u) ? 6400u : BGM_EIGHTH_FRAMES;
@@ -323,11 +398,10 @@ static void app_audio(int32_t *out, uint32_t n)
                 tet_env1 = st->mel ? 4200 : 0;
                 tet_env2 = st->bass ? 3600 : 0;
                 tet_mod2 = st->bass ? 18000 : 0;
-                /* Soft rhythmic kick/hat pulse */
                 if ((tet_beat & 1u) == 0u) {
-                    kick_ph = 0u; kick_inc = 18000000u; kick_rem = 2400u; kick_amp = 3200;
+                    trigger_pcm_drum(0u, PCM_KICK, PCM_KICK_LEN, 128u, 3400, 256, 256);
                 } else {
-                    hat_rem = 750u; hat_amp = 1300;
+                    trigger_pcm_drum(2u, PCM_CHAT, PCM_CHAT_LEN, 128u, 1500, 185, 256);
                 }
                 tet_beat++;
                 tet_idx = (tet_idx + 1u) % tlen;
@@ -359,7 +433,7 @@ static void app_audio(int32_t *out, uint32_t n)
             }
             vib_ph += 520000u;
         } else if (!bgm_paused && bgm_enabled >= 2u) {
-            /* OutRun 7-voice YM2151-inspired polyphonic FM + 5-kit drums */
+            /* OutRun Audio Engine v3: 7-voice dynamic-patch YM2151-inspired FM */
             const bgm_ev_t *stream = (bgm_enabled == 2u) ? BGM_MAGICAL :
                                      (bgm_enabled == 3u) ? BGM_BREEZE : BGM_SPLASH;
             uint32_t slen = (bgm_enabled == 2u) ? BGM_MAGICAL_LEN :
@@ -387,61 +461,67 @@ static void app_audio(int32_t *out, uint32_t n)
                 }
             }
 
-            /* ~5.5 Hz global vibrato LFO for expressive sustained leads */
             vib_ph += 535000u;
             vib_val = fm_sine(vib_ph);
 
             for (v = 0u; v < FM_NVOICES; v++) {
-                /* Per-instrument envelope rates */
-                int32_t atk = (v <= 2u) ? 160 : 120;
-                int32_t rel = (v >= 3u) ? 6 : (v == 2u) ? 24 : 16;
+                const fm_patch_t *pt = &FM_PATCHES[fm_v[v].patch < FM_NPATCHES ? fm_v[v].patch : 0u];
 
-                if (fm_v[v].amp < fm_v[v].gate) {
-                    fm_v[v].amp += atk;
-                    if (fm_v[v].amp > fm_v[v].gate) fm_v[v].amp = fm_v[v].gate;
-                } else if (fm_v[v].amp > fm_v[v].gate) {
-                    fm_v[v].amp -= rel;
-                    if (fm_v[v].amp < fm_v[v].gate) fm_v[v].amp = fm_v[v].gate;
+                /* 4-stage ADSR amplitude envelope */
+                if (fm_v[v].env_st == ENV_ATK) {
+                    fm_v[v].amp += pt->atk;
+                    if (fm_v[v].amp >= fm_v[v].peak) {
+                        fm_v[v].amp = fm_v[v].peak;
+                        fm_v[v].env_st = ENV_DEC;
+                    }
+                } else if (fm_v[v].env_st == ENV_DEC) {
+                    if ((fm_v[v].age & 7u) == 0u && fm_v[v].amp > fm_v[v].sus_lvl) {
+                        fm_v[v].amp -= pt->dec;
+                        if (fm_v[v].amp < fm_v[v].sus_lvl) fm_v[v].amp = fm_v[v].sus_lvl;
+                    }
+                } else if (fm_v[v].env_st == ENV_REL) {
+                    fm_v[v].amp -= pt->rel;
+                    if (fm_v[v].amp <= 0) {
+                        fm_v[v].amp = 0;
+                        fm_v[v].env_st = ENV_OFF;
+                    }
                 }
 
                 if (fm_v[v].amp > 0 && fm_v[v].inc > 0u) {
                     uint32_t c_inc = fm_v[v].inc;
-                    uint32_t m_inc;
-                    int32_t fb = 0, mod, car, s_out;
+                    int32_t fb = 0, mod_sum, car, s_out;
 
                     fm_v[v].age++;
 
-                    /* Expressive delayed vibrato on Lead 1 after ~180ms */
-                    if (v == 0u && fm_v[v].age > 8000u) {
-                        int32_t depth = (int32_t)(c_inc >> 11); /* subtle ~0.5% pitch vibrato */
+                    /* Pitch Bend (+-2 semitones, Q12) */
+                    if (fm_v[v].bend != 128u) {
+                        int32_t bd = (int32_t)fm_v[v].bend - 128;
+                        uint32_t mul = (uint32_t)(4096 + ((bd * 474) >> 7));
+                        c_inc = (uint32_t)(((uint64_t)c_inc * mul) >> 12);
+                    }
+
+                    /* Expressive delayed vibrato after ~165ms on Brass/Lead/Bell/Pad */
+                    if (pt->vib && fm_v[v].age > 7200u) {
+                        int32_t depth = (int32_t)(c_inc >> 11);
                         c_inc = (uint32_t)((int32_t)c_inc + ((vib_val * depth) >> 15));
                     }
 
-                    /* Per-instrument FM ratio, feedback, and modulation decay */
-                    if (v == 0u) {          /* Lead 1: 1:1 brassy FM with feedback */
-                        m_inc = c_inc;
-                        fb = fm_v[v].prev_mod >> 2;
-                        if (fm_v[v].mod_env > 7500) fm_v[v].mod_env -= 5;
-                    } else if (v == 1u) {   /* Lead 2: 2:1 crisp synth */
-                        m_inc = c_inc << 1;
-                        if (fm_v[v].mod_env > 4500) fm_v[v].mod_env -= 5;
-                    } else if (v == 2u) {   /* Slap Bass: 1:1 with fast punch decay */
-                        m_inc = c_inc;
-                        fb = fm_v[v].prev_mod >> 3;
-                        if (fm_v[v].mod_env > 3800) fm_v[v].mod_env -= 16;
-                    } else if (v <= 5u) {   /* 3-voice FM Electric Piano / Rhodes: 3:1 warm tine */
-                        m_inc = c_inc * 3u;
-                        if (fm_v[v].mod_env > 2400) fm_v[v].mod_env -= 7;
-                    } else {                /* Bell / Vibraphone: 7:1 sparkle */
-                        m_inc = c_inc * 7u;
-                        if (fm_v[v].mod_env > 1200) fm_v[v].mod_env -= 9;
+                    /* Modulator 1 (with optional self-feedback) */
+                    if (pt->fb_shift) fb = fm_v[v].prev_mod >> pt->fb_shift;
+                    if (fm_v[v].mod1 > pt->m1_floor) fm_v[v].mod1 -= pt->m1_dec;
+                    fm_v[v].ph_m1 += c_inc * (uint32_t)pt->m1_mul;
+                    mod_sum = (fm_sine(fm_v[v].ph_m1 + ((uint32_t)fb << 16)) * fm_v[v].mod1) >> 15;
+                    fm_v[v].prev_mod = mod_sum;
+
+                    /* Modulator 2 (3-op harmonic color: piano hammer / DX7 tine / brass edge) */
+                    if (pt->m2_mul && fm_v[v].mod2 > 0) {
+                        if (fm_v[v].mod2 > pt->m2_floor) fm_v[v].mod2 -= pt->m2_dec;
+                        fm_v[v].ph_m2 += c_inc * (uint32_t)pt->m2_mul;
+                        mod_sum += (fm_sine(fm_v[v].ph_m2) * fm_v[v].mod2) >> 15;
                     }
 
-                    fm_v[v].ph_m += m_inc;
                     fm_v[v].ph_c += c_inc;
-                    mod = (fm_sine(fm_v[v].ph_m + ((uint32_t)fb << 16)) * fm_v[v].mod_env) >> 15;
-                    fm_v[v].prev_mod = mod;
-                    car = fm_sine(fm_v[v].ph_c + ((uint32_t)mod << 16));
+                    car = fm_sine(fm_v[v].ph_c + ((uint32_t)mod_sum << 16));
                     s_out = (car * fm_v[v].amp) >> 15;
 
                     mix_l += (s_out * FM_PAN_L[v]) >> 8;
@@ -450,67 +530,25 @@ static void app_audio(int32_t *out, uint32_t n)
             }
         }
 
-        /* 3. Shared 5-kit drum engine (used by OutRun & Tetris/Circus) */
-        if (kick_rem > 0u) {
-            int32_t k;
-            kick_rem--;
-            kick_ph += kick_inc;
-            if (kick_inc > 4900000u) kick_inc -= 6200u;
-            k = (fm_sine(kick_ph) * kick_amp) >> 15;
-            if (kick_rem > 3450u) k += (nz_raw * (kick_amp >> 2)) >> 15; /* punchy beater click */
-            mix_l += k; mix_r += k;
-            if ((kick_rem & 3u) == 0u) kick_amp = (kick_amp * 252) >> 8;
-        }
-        if (snr_rem > 0u) {
-            int32_t sb, sn;
-            snr_rem--;
-            snr_ph += 18000000u; /* ~185 Hz snare shell body */
-            sb = (fm_sine(snr_ph) * snr_body) >> 15;
-            sn = (nz_hp * snr_amp) >> 16;
-            mix_l += sb + sn; mix_r += sb + sn;
-            if ((snr_rem & 3u) == 0u) {
-                snr_amp = (snr_amp * 249) >> 8;
-                snr_body = (snr_body * 240) >> 8;
+        /* 3. 6-Channel Stereo Interpolated 8-bit PCM Drum Engine */
+        if (!bgm_paused) {
+            for (d = 0u; d < PCM_DRUM_CH; d++) {
+                if (drm[d].pcm) {
+                    uint32_t idx = drm[d].pos_q8 >> 8;
+                    int32_t frac = (int32_t)(drm[d].pos_q8 & 0xFFu);
+                    int32_t s0 = drm[d].pcm[idx];
+                    int32_t s1 = drm[d].pcm[idx + 1u];
+                    int32_t smp = (s0 << 8) + (s1 - s0) * frac; /* Q15-ish (-32256..32256) */
+                    int32_t out_d = (smp * drm[d].gain) >> 15;
+                    mix_l += (out_d * drm[d].pan_l) >> 8;
+                    mix_r += (out_d * drm[d].pan_r) >> 8;
+                    drm[d].pos_q8 += drm[d].inc_q8;
+                    if (drm[d].pos_q8 >= drm[d].len_q8) drm[d].pcm = 0;
+                }
             }
         }
-        if (hat_rem > 0u) {
-            int32_t h = (nz_hp * hat_amp) >> 16;
-            hat_rem--;
-            mix_l += (h * 160) >> 8;
-            mix_r += h;
-            if ((hat_rem & 3u) == 0u) hat_amp = (hat_amp * 238) >> 8;
-        }
-        if (ohat_rem > 0u) {
-            int32_t oh = (nz_hp * ohat_amp) >> 16;
-            ohat_rem--;
-            mix_l += oh;
-            mix_r += (oh * 160) >> 8;
-            if ((ohat_rem & 7u) == 0u) ohat_amp = (ohat_amp * 248) >> 8;
-        }
-        if (tom_rem > 0u) {
-            int32_t tm;
-            tom_rem--;
-            tom_ph += tom_inc;
-            if (tom_inc > 13000000u) tom_inc -= 3800u;
-            tm = (fm_sine(tom_ph) * tom_amp) >> 15;
-            mix_l += tm;
-            mix_r += (tm * 185) >> 8;
-            if ((tom_rem & 3u) == 0u) tom_amp = (tom_amp * 250) >> 8;
-        }
-        if (cow_rem > 0u) {
-            int32_t cw;
-            cow_rem--;
-            cow_ph1 += 52594366u; /* 540 Hz */
-            cow_ph2 += 77917580u; /* 800 Hz */
-            cw = ((cow_ph1 < 0x80000000u) ? 11000 : -11000) +
-                 ((cow_ph2 < 0x80000000u) ? 11000 : -11000);
-            cw = (cw * cow_amp) >> 15;
-            mix_l += (cw * 195) >> 8;
-            mix_r += cw;
-            if ((cow_rem & 3u) == 0u) cow_amp = (cow_amp * 246) >> 8;
-        }
 
-        /* 4. Subtle stereo arcade delay (36ms L / 46ms R cross-fed at ~18%) */
+        /* 4. Stereo arcade delay (36ms L / 46ms R cross-fed at ~18%) */
         {
             int32_t wl = dly_l[(dly_pos - 1600u) & DLY_MASK];
             int32_t wr = dly_r[(dly_pos - 2030u) & DLY_MASK];
