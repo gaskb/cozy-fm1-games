@@ -5,16 +5,20 @@ All notable changes to **Cozy FM-1 Games** are documented in this file.
 ## [0.10.0] - 2026-12-27
 
 ### Added
-- **5-Tab Categorized Menu (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`)**: 5 visible rows per screen, dynamic proportional scrollbar, category switching via `OCT−`/`OCT+`, `KNOB2`, or `C`/`E`, and `ARP` random-game launch.
-- **Gorillas** (`FM-1` tab): classic skyline artillery duel with **dual-knob controls** (`KNOB1` angle, `KNOB2` power), pixel-destructible building craters, wind indicator, smiling/shocked sun, and `1P VS CPU` + `2P DUEL` modes.
+- **Audio Engine v3 (`arcade_audio.h`, `arcade_drums_pcm.h`, `outrun_bgm.h`, `tools/gen_drums.py`, `tools/mid2bgm.py`)**:
+  - **8-piece 80s Arcade PCM Drum Kit** (22.05 kHz 8-bit signed PCM, interpolated 6-channel stereo mixer): punchy LinnDrum/SegaPCM kick, gated-reverb snare, handclap/rimshot, metallic closed & open hi-hat with choke, crash cymbal, pitch-shifted low/high tom & conga, and bandpass-filtered TR-808 cowbell.
+  - **7 dynamic YM2151-inspired FM patches** driven by MIDI Program Changes (`BRASS`, `LEAD`, `BASS`, `PIANO`, `EP`, `BELL`, `PAD`) with 4-stage ADSR envelopes, 3-op dual-modulator harmonics, and Pitch Bend support.
+  - **Full-length OutRun OST** (removed 88s cutoff): *Magical Sound Shower* (5:38), *Passing Breeze* (6:08), and *Splash Wave* (5:51, trimmed intro silence), with radio playback & `FX` station switching directly on the OutRun title screen and pause-safe resume (`bgm_set_paused`).
+- **5-Tab Categorized Menu (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`)**: 5 visible rows per screen, dynamic proportional scrollbar, category switching via `OCT−`/`OCT+`, `KNOB2`, or `C`/`E`, multi-detent encoder scroll, and `ARP` random-game launch.
+- **Gorillas** (`FM-1` tab): classic skyline artillery duel with **dual-knob controls** (`KNOB1` visual clockwise/CCW aim angle, `KNOB2` power), pixel-destructible building craters, wind indicator, smiling/shocked sun, and `1P VS CPU` + `2P DUEL` modes.
 - **Synth Simon** (`FM-1` tab): FM audio-visual memory game driven by the FM-1's physical key LEDs (with `fm1_led_key_glow` dim landmarks and bright flash on active notes) in **Classic (4 keys: `C4, E4, G4, C5`)** and **Maestro (7 keys: `C4..B4`)** modes.
 - **2048** (`PUZZLE` tab): cozy tile-sliding puzzle with alpha-blended colored tiles, pentatonic merge audio, 5-digit high score support, and endless mode past 2048.
 
 ### Changed
 - **Unified Game Registry (`game_desc_t`) & Multi-Encoder Input (`arcade_input_t`)**: single Flash descriptor table for all 16 games, exposing all encoders (`SELECT`, `ALGORITHM`, `PRESETS`, `KNOB1..4`) uniformly to every game.
 - **Fixed-Size Save Table & Deferred Flash Persistence**: `save_data` upgraded to a stable 32-slot `hi[]` array (`version = 2`) so future game additions never wipe user high scores; flash writes now happen only on Game Over (once audio is silent) or when returning to `HOME`, eliminating mid-game audio glitches and flash wear.
-- **Full-Length OutRun OST + 6-Kit Drums (`outrun_bgm.h`, `arcade_audio.h`, `tools/mid2bgm.py`)**: removed the 88s track cutoff (full 5:38 *Magical Sound Shower*, 6:08 *Passing Breeze*, 5:51 *Splash Wave* with trimmed intro silence), added an 808-style **Cowbell/Clave** 6th drum voice + cabasa/maracas shaker mapping (eliminating the intro breaks in *Magical Sound Shower*), enabled radio music & station switching on the OutRun title screen, and preserved playback position across pause/resume.
-- Fixed OutRun HUD buffer size (`hud1[17]`) and SMK-37 `KEY_LED()` portability.
+- **CI Workflow**: updated GitHub Actions in `.github/workflows/release.yml` to Node.js 24 native versions (`checkout@v7`, `setup-python@v7`, `upload-artifact@v7`, `attest-build-provenance@v4`, `action-gh-release@v3`).
+- Fixed OutRun HUD buffer size (`hud1[17]`), menu version buffer, and SMK-37 `KEY_LED()` portability (`FM-1_02701000`).
 
 ## [0.9.5] - 2026-12-26
 

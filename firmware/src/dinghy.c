@@ -154,7 +154,7 @@ static void draw_menu(void)
     uint32_t count = menu_build_list(menu_cat, list);
     uint8_t sel, top;
     uint32_t strip, row, c;
-    char ver_str[16] = "16-IN-1 v" APP_VER;
+    const char *ver_str = "16-IN-1 v" APP_VER;
 
     if (count == 0u) return;
     if (menu_sel[menu_cat] >= count) menu_sel[menu_cat] = (uint8_t)(count - 1u);

@@ -14,10 +14,14 @@
 
 ## What's New in `v0.10.0`
 
-- **5-Tab Categorized Menu (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`)**: 5 visible rows, dynamic scrollbar, `OCT−`/`OCT+` / `KNOB2` / `C`–`E` tab switching, and `ARP` random launch.
+- **Audio Engine v3 (`arcade_audio.h`, `arcade_drums_pcm.h`, `outrun_bgm.h`)**:
+  - **Full-length OutRun OST** (no 88s cutoff): *Magical Sound Shower* (5:38), *Passing Breeze* (6:08), and *Splash Wave* (5:51) — also improving **Synth Hero**, plus live radio playback & `FX` station switching right from the OutRun title screen and pause-safe resume.
+  - **8-piece 80s Arcade PCM Drum Kit** (22.05 kHz 8-bit interpolated stereo mixer, ~44 KB in Flash): LinnDrum/SegaPCM kick, gated-reverb snare, handclap, metallic closed/open hi-hat with choke, crash cymbal, pitch-shifted low/high tom & conga, and bandpass-filtered TR-808 cowbell.
+  - **7 dynamic YM2151-inspired FM patches** driven by MIDI Program Changes (`BRASS`, `LEAD`, `BASS`, `PIANO`, `EP`, `BELL`, `PAD`) with 4-stage ADSR envelopes, 3-op harmonic color, and Pitch Bend.
+- **5-Tab Categorized Menu (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`)**: 5 visible rows, dynamic proportional scrollbar, `OCT−`/`OCT+` / `KNOB2` / `C`–`E` tab switching, multi-detent encoder scroll, and `ARP` random launch.
 - **3 New Games (`16-in-1`)**: **Gorillas** (dual-knob artillery with destructible skyline craters, 1P vs CPU & 2P Duel), **Synth Simon** (FM chime memory game using physical key LEDs + dim glow landmarks), and **2048** (cozy tile-sliding puzzle with pentatonic merge audio).
 - **Architecture & Flash Reliability**: unified `game_desc_t` registry, full multi-encoder `arcade_input_t`, fixed 32-slot high-score storage (`version = 2`), and deferred flash writes (saved only when audio is silent on Game Over / `HOME`).
-- **Audio Engine v2** (from `v0.9.5`): 7-voice YM2151-inspired polyphonic FM + 5-kit drums + stereo delay + warm FM chime SFX.
+- **Package identity**: `FM-1_02701000` (`FM-1_027xyyzz`).
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
@@ -28,7 +32,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 3. **Synth Hero** *(FM-1)* — Guitar Hero-style rhythm game synced to the OutRun MIDI tracks! **BASE** mode (7 white keys `C..B`) & **HIGH** mode (12 chromatic keys including `#`/`b`).
 4. **2048** *(Puzzle)* — Cozy 4×4 tile-sliding puzzle with pentatonic merge SFX, 5-digit high score, and endless mode past 2048.
 5. **Tetris** *(Puzzle)* — Classic 10×20 board, all 7 tetrominoes with wall kicks, NEXT preview, **Korobeiniki 2-voice chiptune BGM** (`FX` toggles music), 2× fast drop (`D` / `F` / `SEL` / `REC`).
-6. **OutRun** *(Arcade)* — Pseudo-3D raster road racer with sunset parallax, palm trees, traffic car, checkpoints, and **Magical Sound Shower / Passing Breeze / Splash Wave** 7-voice YM2151-style stereo FM + 5-kit drums BGM (`FX` cycles radio).
+6. **OutRun** *(Arcade)* — Pseudo-3D raster road racer with sunset parallax, palm trees, traffic car, checkpoints, and full-length **Magical Sound Shower / Passing Breeze / Splash Wave** on Audio Engine v3 (7 dynamic YM2151 FM patches + 8-piece 80s PCM drum kit; `FX` cycles radio from title screen or mid-race).
 7. **Arkanoid** *(Arcade)* — 5×9 colored bricks, smooth Q8 fixed-point physics, **rotary paddle control via `KNOB1` / `SELECT`**, 3 lives, level progression.
 8. **Galaga** *(Arcade)* — Scrolling starfield, swaying alien formation, dive-bombers, twin-laser starfighter.
 9. **Frogger** *(Arcade)* — Classic 13-row road & river crossing with 5 home lilypads.
@@ -64,24 +68,27 @@ All high scores are saved to flash (`STORE_MAGIC = "SNK1"`). Press **`HOME`** fr
 | **Arkanoid** | `PLAY` / `C#` / `F` | Launch ball / Pause |
 | **Any game** | `HOME` | Return to Arcade menu |
 
-## Per-Game LED Map (`v0.8`)
+## Per-Game LED Map
 
-Starting in `v0.8`, active buttons and piano keys light up automatically to match the current screen (`arcade_update_leds` in `firmware/src/arcade_common.h`; `PLAY` lights up while a game is running, and `HOME` lights up in every game to return to the menu):
+Active buttons and piano keys light up automatically from each game's descriptor (`arcade_set_leds` in `firmware/src/arcade_common.h`; `PLAY` lights up while a game is running, and `HOME` lights up in every game to return to the menu):
 
 | Screen | Lit Buttons (besides `PLAY` / `HOME`) | Lit Piano Keys |
 | --- | --- | --- |
-| **Menu** | `ENV`, `SEL` | `C#`, `D#`, `D`, `E`, `F` |
-| **Snake** | `OCT−`, `OCT+`, `ENV`, `SEL`, `FX`, `LFO` | `C`, `C#`, `D`, `D#`, `E` |
-| **Tetris** | `OCT−`, `OCT+`, `ENV`, `SEL`, `FX`, `REC` | `C`, `C#`, `D`, `D#`, `E`, `F` |
-| **Arkanoid** | `OCT−`, `OCT+` | `C`, `C#`, `D#`, `E`, `F` |
-| **OutRun** | `OCT−`, `OCT+`, `ENV`, `SEL`, `FX` | `C`, `C#`, `D`, `D#`, `E`, `F` |
+| **Menu** | `OCT−`, `OCT+`, `ENV`, `SEL`, `ARP`, `REC` | `C`, `C#`, `D`, `D#`, `E`, `F` |
+| **Gorillas** | `OCT−`, `OCT+`, `ENV`, `SEL`, `REC`, `FX` | `C`, `C#`, `D`, `D#`, `E`, `F` |
+| **Synth Simon** | `OCT−`, `OCT+`, `REC` | Dynamic dim glow (`C4, E4, G4, C5` or `C4..B4`) + bright active note flash |
 | **Synth Hero** | `OCT−`, `OCT+` | All white keys `C..B` (`C4..B4`, `C5..G5`) |
-| **Frogger** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
+| **2048** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
+| **Tetris** | `OCT−`, `OCT+`, `ENV`, `SEL`, `FX`, `REC` | `C`, `C#`, `D`, `D#`, `E`, `F` |
+| **OutRun** | `OCT−`, `OCT+`, `ENV`, `SEL`, `FX` | `C`, `C#`, `D`, `D#`, `E`, `F` |
+| **Arkanoid** | `OCT−`, `OCT+` | `C`, `C#`, `D#`, `E`, `F` |
 | **Galaga** | `OCT−`, `OCT+`, `ENV` | `C`, `C#`, `D#`, `E`, `F` |
-| **Pac-Man** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
+| **Frogger** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
+| **Circus Charlie** | `OCT−`, `OCT+`, `ENV`, `FX` | `C`, `C#`, `D#`, `E`, `F` |
 | **Dino Run** | `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E`, `F` |
 | **Flappy Bird** | `ENV` | `C`, `C#`, `D`, `D#`, `E`, `F` |
-| **Circus Charlie** | `OCT−`, `OCT+`, `ENV`, `FX` | `C`, `C#`, `D#`, `E`, `F` |
+| **Snake** | `OCT−`, `OCT+`, `ENV`, `SEL`, `FX`, `LFO` | `C`, `C#`, `D`, `D#`, `E` |
+| **Pac-Man** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
 | **Lady Bug** | `OCT−`, `OCT+`, `ENV`, `SEL` | `C`, `C#`, `D`, `D#`, `E` |
 | **Dig Dug** | `OCT−`, `OCT+`, `ENV`, `SEL`, `REC` | `C`, `C#`, `D`, `D#`, `E`, `F` |
 
@@ -90,10 +97,10 @@ Starting in `v0.8`, active buttons and piano keys light up automatically to matc
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.9.5
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.0
 ```
 
-Output package: `build/cozy-fm1-games-0.9.5.fwsc` (identity `FM-1_02700905`).
+Output package: `build/cozy-fm1-games-0.10.0.fwsc` (identity `FM-1_02701000`).
 
 ## Credits & License
 

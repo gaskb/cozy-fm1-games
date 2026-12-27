@@ -154,19 +154,19 @@ typedef struct {
 #define FM_NPATCHES 7u
 static const fm_patch_t FM_PATCHES[FM_NPATCHES] = {
     /* 0: BRASS  - 1986 YM2151 OutRun brass swell + harmonic bite + vibrato */
-    { 5400, 125,  2, 232, 22,  1, 2,  25500,  9200,  5,  13000, 3800,  6,  2, 1 },
+    { 5900, 135,  2, 234, 22,  1, 2,  25500,  9200,  5,  13000, 3800,  6,  2, 1 },
     /* 1: LEAD   - Cutting YM2151 saw/polysynth lead */
-    { 4900, 340,  3, 224, 24,  1, 3,  28500, 11800,  5,  11000, 4200,  6,  2, 1 },
+    { 5400, 360,  3, 226, 24,  1, 3,  28500, 11800,  5,  11000, 4200,  6,  2, 1 },
     /* 2: BASS   - Punchy FM slap/synth bass with tight sub body */
-    { 6400, 580,  7, 165, 34,  1, 2,  31000,  4600, 18,  11500, 1400, 15,  3, 0 },
+    { 6600, 600,  7, 168, 34,  1, 2,  31000,  4600, 18,  11500, 1400, 15,  3, 0 },
     /* 3: PIANO  - Crisp percussive FM acoustic piano */
-    { 4800, 680,  5,  52, 18,  1, 4,  23500,  3000, 11,  14500,  700, 20,  3, 0 },
+    { 5300, 720,  5,  54, 18,  1, 4,  23500,  3000, 11,  14500,  700, 20,  3, 0 },
     /* 4: EP     - Glossy DX7 / YM2151 Electric Piano / Rhodes (7:1 tine) */
-    { 3500, 560,  3, 115, 13,  1, 7,  16500,  2500,  6,  11500,  450, 16,  0, 0 },
+    { 3900, 600,  3, 118, 13,  1, 7,  16500,  2500,  6,  11500,  450, 16,  0, 0 },
     /* 5: BELL   - Shimmering FM Vibraphone / Bell */
-    { 3400, 660,  2,  36, 10,  3, 7,  18500,  2000,  8,  13500, 1100, 10,  0, 1 },
+    { 3800, 700,  2,  38, 10,  3, 7,  18500,  2000,  8,  13500, 1100, 10,  0, 1 },
     /* 6: PAD    - Lush slow-attack warm synth strings / pad */
-    { 3100,  56,  1, 245,  9,  1, 2,  11500,  6200,  3,   6200, 2800,  3,  4, 1 },
+    { 3400,  60,  1, 245,  9,  1, 2,  11500,  6200,  3,   6200, 2800,  3,  4, 1 },
 };
 
 /* Voice-role level scaling (Q8, keeps chords & secondary voices balanced under Lead 1 & Bass) */
@@ -282,23 +282,23 @@ static void trigger_or_event(const bgm_ev_t *ev)
     } else if (ch == 7u) {
         int32_t vscale = (ev->vel > 20u) ? (int32_t)ev->vel : 64;
         if (ev->note == 1u) {        /* Kick */
-            trigger_pcm_drum(0u, PCM_KICK, PCM_KICK_LEN, 128u, (10800 * vscale) >> 7, 256, 256);
+            trigger_pcm_drum(0u, PCM_KICK, PCM_KICK_LEN, 128u, (7800 * vscale) >> 7, 256, 256);
         } else if (ev->note == 2u) { /* 80s Gated-Reverb Snare */
-            trigger_pcm_drum(1u, PCM_SNARE, PCM_SNARE_LEN, 128u, (8800 * vscale) >> 7, 256, 256);
+            trigger_pcm_drum(1u, PCM_SNARE, PCM_SNARE_LEN, 128u, (6400 * vscale) >> 7, 256, 256);
         } else if (ev->note == 7u) { /* Arcade Handclap / Rimshot */
-            trigger_pcm_drum(1u, PCM_CLAP, PCM_CLAP_LEN, 128u, (7200 * vscale) >> 7, 225, 256);
+            trigger_pcm_drum(1u, PCM_CLAP, PCM_CLAP_LEN, 128u, (5200 * vscale) >> 7, 225, 256);
         } else if (ev->note == 3u) { /* Closed Hat / Shaker (chokes Open Hat on slot 2!) */
-            trigger_pcm_drum(2u, PCM_CHAT, PCM_CHAT_LEN, 128u, (4200 * vscale) >> 7, 175, 256);
+            trigger_pcm_drum(2u, PCM_CHAT, PCM_CHAT_LEN, 128u, (2900 * vscale) >> 7, 175, 256);
         } else if (ev->note == 4u) { /* Open Hat */
-            trigger_pcm_drum(2u, PCM_OHAT, PCM_OHAT_LEN, 128u, (4600 * vscale) >> 7, 175, 256);
+            trigger_pcm_drum(2u, PCM_OHAT, PCM_OHAT_LEN, 128u, (3300 * vscale) >> 7, 175, 256);
         } else if (ev->note == 8u) { /* Crash / Ride Cymbal */
-            trigger_pcm_drum(3u, PCM_CRASH, PCM_CRASH_LEN, 128u, (5200 * vscale) >> 7, 256, 185);
+            trigger_pcm_drum(3u, PCM_CRASH, PCM_CRASH_LEN, 128u, (3700 * vscale) >> 7, 256, 185);
         } else if (ev->note == 5u) { /* Low / Mid Tom */
-            trigger_pcm_drum(4u, PCM_TOM, PCM_TOM_LEN, 104u, (6800 * vscale) >> 7, 256, 175);
+            trigger_pcm_drum(4u, PCM_TOM, PCM_TOM_LEN, 104u, (4900 * vscale) >> 7, 256, 175);
         } else if (ev->note == 9u) { /* High Tom / Conga */
-            trigger_pcm_drum(4u, PCM_TOM, PCM_TOM_LEN, 168u, (6500 * vscale) >> 7, 175, 256);
+            trigger_pcm_drum(4u, PCM_TOM, PCM_TOM_LEN, 168u, (4600 * vscale) >> 7, 175, 256);
         } else if (ev->note == 6u) { /* Bandpass 808 Cowbell / Clave */
-            trigger_pcm_drum(5u, PCM_COWBELL, PCM_COWBELL_LEN, 128u, (5800 * vscale) >> 7, 190, 256);
+            trigger_pcm_drum(5u, PCM_COWBELL, PCM_COWBELL_LEN, 128u, (4000 * vscale) >> 7, 190, 256);
         }
     } else if (ch == 8u) {
         /* Patch Change */
@@ -399,9 +399,9 @@ static void app_audio(int32_t *out, uint32_t n)
                 tet_env2 = st->bass ? 3600 : 0;
                 tet_mod2 = st->bass ? 18000 : 0;
                 if ((tet_beat & 1u) == 0u) {
-                    trigger_pcm_drum(0u, PCM_KICK, PCM_KICK_LEN, 128u, 3400, 256, 256);
+                    trigger_pcm_drum(0u, PCM_KICK, PCM_KICK_LEN, 128u, 2600, 256, 256);
                 } else {
-                    trigger_pcm_drum(2u, PCM_CHAT, PCM_CHAT_LEN, 128u, 1500, 185, 256);
+                    trigger_pcm_drum(2u, PCM_CHAT, PCM_CHAT_LEN, 128u, 1100, 185, 256);
                 }
                 tet_beat++;
                 tet_idx = (tet_idx + 1u) % tlen;
