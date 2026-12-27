@@ -427,12 +427,12 @@ static int outrun_tick(const arcade_input_t *in)
     if (down_btns & (1u << BTN_PLAY)) {
         if (orun.st == OR_PLAY) {
             orun.st = OR_PAUSE;
-            bgm_set(0u);
+            bgm_set_paused(1u);
             fm1_led_key(BTN_PLAY, 0);
             draw_text_box(50, 104, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
         } else {
             orun.st = OR_PLAY;
-            bgm_set(orun.bgm_mode);
+            bgm_set_paused(0u);
             fm1_led_key(BTN_PLAY, 1);
             orun.last_frame_ms = fm1_ms;
             orun.last_sec_ms = fm1_ms;

@@ -13,6 +13,7 @@ All notable changes to **Cozy FM-1 Games** are documented in this file.
 ### Changed
 - **Unified Game Registry (`game_desc_t`) & Multi-Encoder Input (`arcade_input_t`)**: single Flash descriptor table for all 16 games, exposing all encoders (`SELECT`, `ALGORITHM`, `PRESETS`, `KNOB1..4`) uniformly to every game.
 - **Fixed-Size Save Table & Deferred Flash Persistence**: `save_data` upgraded to a stable 32-slot `hi[]` array (`version = 2`) so future game additions never wipe user high scores; flash writes now happen only on Game Over (once audio is silent) or when returning to `HOME`, eliminating mid-game audio glitches and flash wear.
+- **Full-Length OutRun OST + 6-Kit Drums (`outrun_bgm.h`, `arcade_audio.h`, `tools/mid2bgm.py`)**: removed the 88s track cutoff (full 5:38 *Magical Sound Shower*, 6:08 *Passing Breeze*, 5:51 *Splash Wave* with trimmed intro silence), added an 808-style **Cowbell/Clave** 6th drum voice + cabasa/maracas shaker mapping (eliminating the intro breaks in *Magical Sound Shower*), enabled radio music & station switching on the OutRun title screen, and preserved playback position across pause/resume.
 - Fixed OutRun HUD buffer size (`hud1[17]`) and SMK-37 `KEY_LED()` portability.
 
 ## [0.9.5] - 2026-12-26

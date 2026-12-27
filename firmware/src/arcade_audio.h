@@ -113,6 +113,7 @@ static const tet_step_t CIRCUS_BGM[] = {
 
 /* 0=off, 1=Tetris, 2=Magical Sound Shower, 3=Passing Breeze, 4=Splash Wave, 5=Circus */
 static volatile uint8_t bgm_enabled = 0;
+static volatile uint8_t bgm_paused = 0;
 static volatile uint32_t bgm_gen = 0;
 static uint32_t bgm_seen_gen = 0;
 
@@ -133,7 +134,7 @@ static struct {
 static const int16_t FM_PAN_L[FM_NVOICES] = {235, 256, 256, 256, 220, 135, 175};
 static const int16_t FM_PAN_R[FM_NVOICES] = {256, 210, 256, 135, 220, 256, 256};
 
-/* 5-kit drum synth state */
+/* 6-kit drum synth state */
 static uint32_t kick_ph = 0, kick_inc = 0, kick_rem = 0;
 static int32_t kick_amp = 0;
 static uint32_t snr_ph = 0, snr_rem = 0;
@@ -142,6 +143,8 @@ static uint32_t hat_rem = 0, ohat_rem = 0;
 static int32_t hat_amp = 0, ohat_amp = 0;
 static uint32_t tom_ph = 0, tom_inc = 0, tom_rem = 0;
 static int32_t tom_amp = 0;
+static uint32_t cow_ph1 = 0, cow_ph2 = 0, cow_rem = 0;
+static int32_t cow_amp = 0;
 
 static uint32_t lfsr = 0xACE1u;
 static int32_t nz_prev = 0;
@@ -153,14 +156,20 @@ static uint32_t dly_pos = 0;
 
 static void bgm_set(uint8_t song)
 {
+    bgm_paused = 0u;
     bgm_enabled = song;
     bgm_gen++;
 }
 
+static void bgm_set_paused(uint8_t paused)
+{
+    bgm_paused = paused;
+}
+
 static int arcade_audio_silent(void)
 {
-    return bgm_enabled == 0u && sfx_seq == sfx_seen && sfx_rem == 0u && sfx_amp == 0 &&
-           kick_rem == 0u && snr_rem == 0u && hat_rem == 0u && ohat_rem == 0u && tom_rem == 0u;
+    return (bgm_enabled == 0u || bgm_paused) && sfx_seq == sfx_seen && sfx_rem == 0u && sfx_amp == 0 &&
+           kick_rem == 0u && snr_rem == 0u && hat_rem == 0u && ohat_rem == 0u && tom_rem == 0u && cow_rem == 0u;
 }
 
 static void reset_bgm_state(void)
@@ -177,6 +186,7 @@ static void reset_bgm_state(void)
     hat_rem = 0u; hat_amp = 0;
     ohat_rem = 0u; ohat_amp = 0;
     tom_rem = 0u; tom_amp = 0;
+    cow_rem = 0u; cow_amp = 0;
 }
 
 static void trigger_or_event(const bgm_ev_t *ev)
@@ -218,6 +228,11 @@ static void trigger_or_event(const bgm_ev_t *ev)
             tom_inc = 25000000u;
             tom_rem = 3800u;
             tom_amp = (4600 * vscale) >> 7;
+        } else if (ev->note == 6u) { /* 808-style Cowbell / Clave (540Hz + 800Hz) */
+            cow_ph1 = 0u;
+            cow_ph2 = 0u;
+            cow_rem = 2800u;
+            cow_amp = (3800 * vscale) >> 7;
         }
     }
 }
@@ -293,7 +308,7 @@ static void app_audio(int32_t *out, uint32_t n)
         }
 
         /* 2. BGM channel */
-        if (bgm_enabled == 1u || bgm_enabled == 5u) {
+        if (!bgm_paused && (bgm_enabled == 1u || bgm_enabled == 5u)) {
             /* Tetris / Circus: warm pulse lead + punchy FM bass + soft rhythm pulse */
             const tet_step_t *tbl = (bgm_enabled == 5u) ? CIRCUS_BGM : TETRIS_BGM;
             uint32_t tlen = (bgm_enabled == 5u) ? CIRCUS_BGM_LEN : TETRIS_BGM_LEN;
@@ -343,7 +358,7 @@ static void app_audio(int32_t *out, uint32_t n)
                 mix_r += out2;
             }
             vib_ph += 520000u;
-        } else if (bgm_enabled >= 2u) {
+        } else if (!bgm_paused && bgm_enabled >= 2u) {
             /* OutRun 7-voice YM2151-inspired polyphonic FM + 5-kit drums */
             const bgm_ev_t *stream = (bgm_enabled == 2u) ? BGM_MAGICAL :
                                      (bgm_enabled == 3u) ? BGM_BREEZE : BGM_SPLASH;
@@ -481,6 +496,18 @@ static void app_audio(int32_t *out, uint32_t n)
             mix_l += tm;
             mix_r += (tm * 185) >> 8;
             if ((tom_rem & 3u) == 0u) tom_amp = (tom_amp * 250) >> 8;
+        }
+        if (cow_rem > 0u) {
+            int32_t cw;
+            cow_rem--;
+            cow_ph1 += 52594366u; /* 540 Hz */
+            cow_ph2 += 77917580u; /* 800 Hz */
+            cw = ((cow_ph1 < 0x80000000u) ? 11000 : -11000) +
+                 ((cow_ph2 < 0x80000000u) ? 11000 : -11000);
+            cw = (cw * cow_amp) >> 15;
+            mix_l += (cw * 195) >> 8;
+            mix_r += cw;
+            if ((cow_rem & 3u) == 0u) cow_amp = (cow_amp * 246) >> 8;
         }
 
         /* 4. Subtle stereo arcade delay (36ms L / 46ms R cross-fed at ~18%) */
