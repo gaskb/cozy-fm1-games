@@ -557,19 +557,20 @@ static int gorillas_tick(const arcade_input_t *in)
             return 0;
         }
 
-        /* Human aim controls: KNOB1/C-E/OCT -> Angle, KNOB2/C#-D/ENV-SEL -> Power */
+        /* Human aim controls: KNOB1/C-E/OCT -> visual clockwise/CCW aim, KNOB2/C#-D/ENV-SEL -> Power */
         {
             uint8_t t = gor.turn;
-            int32_t da = in->turn * 2;
+            int32_t dir_cw = in->turn * 2;
             int32_t dp = in->enc_knob[1] * 2;
             int changed = 0;
 
-            if ((down_keys & MASK_KEY_C) || (down_btns & (1u << BTN_OCT_DOWN))) da -= 2;
-            if ((down_keys & MASK_KEY_E) || (down_btns & (1u << BTN_OCT_UP)))   da += 2;
+            if ((down_keys & MASK_KEY_C) || (down_btns & (1u << BTN_OCT_DOWN))) dir_cw -= 2;
+            if ((down_keys & MASK_KEY_E) || (down_btns & (1u << BTN_OCT_UP)))   dir_cw += 2;
             if ((down_keys & MASK_KEY_UP) || (down_btns & (1u << BTN_ENV)))     dp += 3;
             if ((down_keys & MASK_KEY_D)  || (down_btns & (1u << BTN_SEL)))     dp -= 3;
 
-            if (da != 0) {
+            if (dir_cw != 0) {
+                int32_t da = (t == 0u) ? -dir_cw : dir_cw;
                 gor.ang[t] = (int16_t)(gor.ang[t] + da);
                 if (gor.ang[t] < 5)  gor.ang[t] = 5;
                 if (gor.ang[t] > 85) gor.ang[t] = 85;

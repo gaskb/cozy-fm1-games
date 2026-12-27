@@ -233,7 +233,7 @@ static void or_start(void)
     }
 
     fm1_led_key(BTN_PLAY, 1);
-    bgm_set(orun.bgm_mode);
+    if (bgm_enabled != orun.bgm_mode) bgm_set(orun.bgm_mode);
     sfx_start();
     or_draw_top();
     or_draw_road();
@@ -372,19 +372,27 @@ static void or_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
     or_draw_road();
 }
 
-static void outrun_enter(void)
+static void or_draw_title(void)
 {
-    bgm_set(0u);
-    orun.st = OR_TITLE;
-    orun.bgm_mode = 2u; /* Magical Sound Shower by default */
-    fm1_led_key(BTN_PLAY, 0);
+    const char *trk = (orun.bgm_mode == 2u) ? "MAGICAL SOUND SHOWER" :
+                      (orun.bgm_mode == 3u) ? "PASSING BREEZE" :
+                      (orun.bgm_mode == 4u) ? "SPLASH WAVE" : "RADIO OFF";
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(12, 28, 216, &FONT_L, "OUTRUN", RGB(255, 70, 90), 1);
-    draw_text_box(12, 68, 216, &FONT_S, "MAGICAL SOUND SHOWER", RGB(255, 215, 70), 1);
+    draw_text_box(12, 68, 216, &FONT_S, trk, RGB(255, 215, 70), 1);
     draw_text_box(12, 102, 216, &FONT_S, "C#-D# / F: GAS   D: BRAKE", C_WHITE, 1);
     draw_text_box(12, 124, 216, &FONT_S, "KNOB1 / C-E: STEER", C_WHITE, 1);
     draw_text_box(12, 146, 216, &FONT_S, "FX: RADIO  HOME: MENU", RGB(160, 200, 255), 1);
     draw_text_box(12, 192, 216, &FONT_S, "PRESS PLAY TO DRIVE!", RGB(120, 255, 140), 1);
+}
+
+static void outrun_enter(void)
+{
+    orun.st = OR_TITLE;
+    orun.bgm_mode = 2u; /* Magical Sound Shower by default */
+    fm1_led_key(BTN_PLAY, 0);
+    bgm_set(orun.bgm_mode);
+    or_draw_title();
 }
 
 static int outrun_tick(const arcade_input_t *in)
@@ -403,7 +411,12 @@ static int outrun_tick(const arcade_input_t *in)
         else if (orun.bgm_mode == 3u) orun.bgm_mode = 4u;
         else if (orun.bgm_mode == 4u) orun.bgm_mode = 0u;
         else orun.bgm_mode = 2u;
-        if (orun.st == OR_PLAY) bgm_set(orun.bgm_mode);
+        if (orun.st == OR_TITLE) {
+            bgm_set(orun.bgm_mode);
+            or_draw_title();
+        } else if (orun.st == OR_PLAY) {
+            bgm_set(orun.bgm_mode);
+        }
     }
 
     if (orun.st == OR_TITLE || orun.st == OR_OVER) {
