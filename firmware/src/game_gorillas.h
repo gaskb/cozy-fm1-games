@@ -38,7 +38,7 @@ static const uint16_t GOR_COS_Q8[91] = {
 };
 
 /* 1-bit solid building mask for y=40..239, x=0..239 (6000 bytes in .pool) */
-static uint8_t gor_solid[GOR_TER_H][30] __attribute__((section(".pool")));
+static uint8_t gor_solid[GOR_TER_H][30] POOL_STORAGE;
 
 static const uint16_t GOR_BLD_PAL[4] = {
     RGB(165, 58, 62),  /* brick red */

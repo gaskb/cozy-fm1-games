@@ -44,6 +44,13 @@ enum { ENC_SELECT = 0, ENC_ALGORITHM = 1, ENC_KNOB1 = 2, ENC_KNOB2 = 3, ENC_KNOB
 #define KEY_LED(k) (14u + (k))
 #endif
 
+/* Large target-only RAM buffers live in the linker's .pool section. */
+#ifdef DINGHY_HOST
+#define POOL_STORAGE
+#else
+#define POOL_STORAGE __attribute__((section(".pool")))
+#endif
+
 #ifdef DINGHY_HOST
 #include "../../tests/host.c"                  /* on a computer: a fake FM-1 (tests/host.c) */
 #else

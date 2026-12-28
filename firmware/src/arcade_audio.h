@@ -199,8 +199,8 @@ static uint32_t lfsr = 0xACE1u;
 
 /* Stereo arcade delay buffer in .pool (8 KB -> zero .bss cost!) */
 #define DLY_MASK 2047u
-static int16_t dly_l[2048] __attribute__((section(".pool")));
-static int16_t dly_r[2048] __attribute__((section(".pool")));
+static int16_t dly_l[2048] POOL_STORAGE;
+static int16_t dly_r[2048] POOL_STORAGE;
 static uint32_t dly_pos = 0;
 
 static void trigger_pcm_drum(uint32_t slot, const int8_t *pcm, uint32_t len,
