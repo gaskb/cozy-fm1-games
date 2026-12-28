@@ -4,6 +4,22 @@
 
 Tutte le modifiche rilevanti di **Cozy FM-1 Games** sono documentate in questo file.
 
+## [0.10.2] - 2026-12-29
+
+### Correzioni
+
+- **Synth Hero** ([#2](https://github.com/gaskb/cozy-fm1-games/issues/2)): movimento e giudizio sincronizzati con il contatore dei campioni audio, anticipo visivo di 1,4 secondi, posizione del sequencer e delle note preservata tra pausa e ripresa e temporizzazione continua anche con frame in ritardo e ripetizione del brano. Punteggio limitato a 65535 e visualizzato a cinque cifre.
+- **2048** ([#5](https://github.com/gaskb/cozy-fm1-games/issues/5)): riconoscimento delle tessere al valore massimo non combinabili e Game Over quando non restano mosse valide.
+
+### Novità
+
+- Test host deterministici della temporizzazione di Synth Hero con eventi sintetici, entrambe le difficoltà, pause ripetute e ripetizione del brano.
+- Test di navigazione del menu e regressione mirati per le meccaniche di tutti i 16 giochi, eseguiti in CI sulle configurazioni host FM-1 e SMK-37.
+
+### Modifiche
+
+- Informazioni della release e comandi di test bilingui. Identità del pacchetto: `FM-1_02701002`.
+
 ## [0.10.1] - 2026-12-29
 
 ### Correzioni

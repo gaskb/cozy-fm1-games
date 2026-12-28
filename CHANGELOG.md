@@ -4,6 +4,19 @@ English | [Italiano](CHANGELOG.it.md)
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.10.2] - 2026-12-29
+
+### Fixed
+- **Synth Hero** ([#2](https://github.com/gaskb/cozy-fm1-games/issues/2)): synchronize note movement and judgment to the rendered audio frame counter, add a 1.4-second visual lead-in, preserve the sequencer and note positions across pause/resume, and keep timing continuous through delayed frames and loops. Saturate the score at 65535 and display five digits.
+- **2048** ([#5](https://github.com/gaskb/cozy-fm1-games/issues/5)): distinguish unmergeable maximum-value tiles and detect Game Over when no valid move remains.
+
+### Added
+- Deterministic host tests for Synth Hero timing using synthetic events, both difficulty modes, repeated pauses and looping.
+- Menu navigation and focused game-mechanic regressions for all 16 games, executed on FM-1 and SMK-37 host configurations in CI.
+
+### Changed
+- Bilingual release information and test commands. Package identity: `FM-1_02701002`.
+
 ## [0.10.1] - 2026-12-29
 
 ### Fixed

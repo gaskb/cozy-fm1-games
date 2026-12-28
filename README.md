@@ -14,7 +14,14 @@ English | [Italiano](README.it.md)
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.10.1`
+## What's New in `v0.10.2`
+
+- **Synth Hero** uses the audio engine's rendered-frame clock for note timing and scoring, including a 1.4-second visual lead-in. Pause freezes both playback and note timing; resume continues from the same position. Both difficulty modes retain 120 ms PERFECT and 250 ms GOOD timing windows, with note positions independent of screen refresh delays.
+- **Arcade regression suite** covers menu category selection, launching, playing and returning HOME for all 16 games, plus focused mechanics and relevant boundary cases, on both FM-1 and SMK-37 host builds.
+- **2048** correctly detects a blocked board at the maximum representable tile and enters Game Over instead of getting stuck.
+- Package identity: `FM-1_02701002`.
+
+## Highlights from `v0.10.1`
 
 - Preserve the 13 high scores from v0.9.5 when upgrading, if the legacy record is still present. Existing v0.10.0 records retain their format.
 - Save on Game Over or HOME after audio has drained. Failed flash writes keep scores in RAM, with up to three attempts per save request.
@@ -25,12 +32,12 @@ English | [Italiano](README.it.md)
 
 Download the package for your exact keyboard model from the [latest release](https://github.com/gaskb/cozy-fm1-games/releases/latest). Firmware packages are also available through [The Firmware Hub](https://thefirmwarehub.com/).
 
-| Model | v0.10.1 package |
+| Model | v0.10.2 package |
 | --- | --- |
-| FM-1 | `cozy-fm1-games-0.10.1.fwsc` |
-| SMK-37 Pro | `cozy-fm1-games-0.10.1-smk37.fwsc` |
-| SMK-37 Elite | `cozy-fm1-games-0.10.1-smk37-elite.fwsc` |
-| MKE-P37 | `cozy-fm1-games-0.10.1-smk37-mke.fwsc` |
+| FM-1 | `cozy-fm1-games-0.10.2.fwsc` |
+| SMK-37 Pro | `cozy-fm1-games-0.10.2-smk37.fwsc` |
+| SMK-37 Elite | `cozy-fm1-games-0.10.2-smk37-elite.fwsc` |
+| MKE-P37 | `cozy-fm1-games-0.10.2-smk37-mke.fwsc` |
 
 Connect the keyboard by USB and follow the Firmware Hub installer. Alternatively, from this repository with Python 3 and the MIDI dependencies installed:
 
@@ -40,7 +47,7 @@ python3 tools/fm1_install.py --info
 python3 tools/fm1_install.py PATH_TO_MODEL_PACKAGE.fwsc
 ```
 
-The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.10.0](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.0); v0.10.1 uses the same score format. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
+The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.10.1](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.1); v0.10.2 uses the same score format. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
 
 ## Highlights from `v0.10.0`
 
@@ -127,10 +134,10 @@ Active buttons and piano keys light up automatically from each game's descriptor
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.1
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.2
 ```
 
-Output package: `build/cozy-fm1-games-0.10.1.fwsc` (identity `FM-1_02701001`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
+Output package: `build/cozy-fm1-games-0.10.2.fwsc` (identity `FM-1_02701002`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
 
 ## Development and verification
 
@@ -143,9 +150,11 @@ python3 -m pip install Pillow
 sh tests/run_host.sh
 BOARD=smk37 sh tests/run_host.sh
 sh tests/run_score_tests.sh
+sh tests/run_hero_tests.sh
+sh tests/run_arcade_tests.sh
 ```
 
-Screens and audio are saved under `build/host/`. The full package/OTA test suite runs after building all model packages (FM-1 last): `sh tests/run_tests.sh`.
+The simulator saves screens and audio under `build/host/`. The timing suite uses a synthetic event fixture; the arcade suite runs deterministic game-state assertions. The full package/OTA test suite runs after building all model packages (FM-1 last): `sh tests/run_tests.sh`.
 
 Release from the reviewed commit using a Semantic Versioning tag `vX.Y.Z`; the tag supplies the build version and package identity. Update both language versions of README and changelog, verify host and package tests, and request an independent review. The [release workflow](.github/workflows/release.yml) builds all four packages, runs host/OTA checks and publishes SHA-256 checksums plus provenance attestations. Keep the previous matching release available for recovery. A physical-device smoke test should verify startup, menu, keyboard/knobs, an update and saved scores; record any checks that could not be performed.
 

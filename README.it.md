@@ -14,7 +14,14 @@ Firmware Arcade & Synth con 16 giochi per il sintetizzatore tascabile **M-VAVE F
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![Titolo OutRun](photos/outrun-title.gif) | ![Partita OutRun](photos/outrun-play.gif) |
 
-## Novità della `v0.10.1`
+## Novità della `v0.10.2`
+
+- **Synth Hero** usa il clock in campioni del motore audio per temporizzazione e punteggio, con un anticipo visivo di 1,4 secondi. La pausa congela musica e note; la ripresa continua dallo stesso punto. Entrambe le difficoltà usano finestre di 120 ms per PERFECT e 250 ms per GOOD, indipendenti dai ritardi di disegno.
+- **Test arcade di regressione** per categorie, avvio, partita e ritorno HOME di tutti i 16 giochi, oltre a meccaniche e casi limite mirati, sulle configurazioni host FM-1 e SMK-37.
+- **2048** rileva correttamente una griglia bloccata con le tessere al valore massimo rappresentabile e mostra Game Over.
+- Identità del pacchetto: `FM-1_02701002`.
+
+## Principali novità della `v0.10.1`
 
 - Conservazione dei 13 record della v0.9.5 durante l'aggiornamento, se il vecchio salvataggio è ancora disponibile. I record della v0.10.0 mantengono lo stesso formato.
 - Salvataggio al Game Over o con HOME dopo la coda audio. In caso di errore i record restano in RAM, con un massimo di tre tentativi per richiesta.
@@ -25,12 +32,12 @@ Firmware Arcade & Synth con 16 giochi per il sintetizzatore tascabile **M-VAVE F
 
 Scarica il pacchetto per il modello esatto dalla [release più recente](https://github.com/gaskb/cozy-fm1-games/releases/latest). I firmware sono disponibili anche tramite [The Firmware Hub](https://thefirmwarehub.com/).
 
-| Modello | Pacchetto v0.10.1 |
+| Modello | Pacchetto v0.10.2 |
 | --- | --- |
-| FM-1 | `cozy-fm1-games-0.10.1.fwsc` |
-| SMK-37 Pro | `cozy-fm1-games-0.10.1-smk37.fwsc` |
-| SMK-37 Elite | `cozy-fm1-games-0.10.1-smk37-elite.fwsc` |
-| MKE-P37 | `cozy-fm1-games-0.10.1-smk37-mke.fwsc` |
+| FM-1 | `cozy-fm1-games-0.10.2.fwsc` |
+| SMK-37 Pro | `cozy-fm1-games-0.10.2-smk37.fwsc` |
+| SMK-37 Elite | `cozy-fm1-games-0.10.2-smk37-elite.fwsc` |
+| MKE-P37 | `cozy-fm1-games-0.10.2-smk37-mke.fwsc` |
 
 Collega la tastiera via USB e segui l'installazione di Firmware Hub. In alternativa, da questo repository con Python 3 e le dipendenze MIDI:
 
@@ -40,7 +47,7 @@ python3 tools/fm1_install.py --info
 python3 tools/fm1_install.py PATH_TO_MODEL_PACKAGE.fwsc
 ```
 
-L'installer verifica il modello del dispositivo. Mantieni il collegamento USB fino al termine. Se l'installazione viene interrotta e il dispositivo resta in modalità aggiornamento, ricollega il cavo USB e ripeti l'installazione con lo stesso pacchetto. Su FM-1, tieni premuto **OCT−** all'accensione per accedere al recupero USB. Consulta i [dettagli di recupero](docs/RULES.md#when-it-crashes) e le [note sui modelli SMK-37](docs/SMK37.md). Per tornare alla versione precedente usa il pacchetto corrispondente della [v0.10.0](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.0), che usa lo stesso formato dei record. Tornare a un'altra famiglia firmware o a un formato precedente può azzerare i record. I record già sovrascritti dalla v0.10.0 non sono recuperabili tramite migrazione.
+L'installer verifica il modello del dispositivo. Mantieni il collegamento USB fino al termine. Se l'installazione viene interrotta e il dispositivo resta in modalità aggiornamento, ricollega il cavo USB e ripeti l'installazione con lo stesso pacchetto. Su FM-1, tieni premuto **OCT−** all'accensione per accedere al recupero USB. Consulta i [dettagli di recupero](docs/RULES.md#when-it-crashes) e le [note sui modelli SMK-37](docs/SMK37.md). Per tornare alla versione precedente usa il pacchetto corrispondente della [v0.10.1](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.1), che usa lo stesso formato dei record della v0.10.2. Tornare a un'altra famiglia firmware o a un formato precedente può azzerare i record. I record già sovrascritti dalla v0.10.0 non sono recuperabili tramite migrazione.
 
 ## Principali novità della `v0.10.0`
 
@@ -124,10 +131,10 @@ I pulsanti e i tasti attivi vengono illuminati secondo il descrittore del gioco 
 Richiede Docker (macOS/Windows) o Linux x86-64, la toolchain JieLi (`./tools/get_toolchain.sh`) e `fw-AC79_AIoT_SDK`.
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.1
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.2
 ```
 
-Pacchetto prodotto: `build/cozy-fm1-games-0.10.1.fwsc` (identità `FM-1_02701001`). Consulta le [build SMK-37](docs/SMK37.md) per gli altri modelli.
+Pacchetto prodotto: `build/cozy-fm1-games-0.10.2.fwsc` (identità `FM-1_02701002`). Consulta le [build SMK-37](docs/SMK37.md) per gli altri modelli.
 
 ## Sviluppo e verifica
 
@@ -140,9 +147,11 @@ python3 -m pip install Pillow
 sh tests/run_host.sh
 BOARD=smk37 sh tests/run_host.sh
 sh tests/run_score_tests.sh
+sh tests/run_hero_tests.sh
+sh tests/run_arcade_tests.sh
 ```
 
-Schermate e audio sono salvati in `build/host/`. La suite completa di test dei pacchetti e dell'aggiornamento OTA va eseguita dopo aver compilato tutti i modelli (FM-1 per ultimo): `sh tests/run_tests.sh`.
+Il simulatore salva schermate e audio in `build/host/`. I test di temporizzazione usano eventi sintetici e quelli arcade verificano lo stato dei giochi in modo deterministico. La suite completa di test dei pacchetti e dell'aggiornamento OTA va eseguita dopo aver compilato tutti i modelli (FM-1 per ultimo): `sh tests/run_tests.sh`.
 
 Rilascia dal commit verificato con un tag Semantic Versioning `vX.Y.Z`, che determina la versione e l'identità del pacchetto. Aggiorna README e changelog in entrambe le lingue, verifica i test host e dei pacchetti e richiedi una review indipendente. Il [workflow di release](.github/workflows/release.yml) compila i quattro pacchetti, verifica host e OTA e pubblica checksum SHA-256 e attestazioni di provenienza. Conserva la versione precedente per il recupero. Lo smoke test su hardware verifica avvio, menu, tastiera/manopole, aggiornamento e record; documenta le verifiche che non è stato possibile effettuare.
 
