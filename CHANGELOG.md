@@ -1,6 +1,21 @@
 # Changelog
 
+English | [Italiano](CHANGELOG.it.md)
+
 All notable changes to **Cozy FM-1 Games** are documented in this file.
+
+## [0.10.1] - 2026-12-29
+
+### Fixed
+- **High scores** ([#1](https://github.com/gaskb/cozy-fm1-games/issues/1)): import valid v0.9.5 records into the existing 32-slot format; preserve v0.10.0 records. Defer HOME and Game Over flash writes until audio has drained, keep unsaved scores in RAM after a write failure and retry with a bounded budget. Legacy records already overwritten cannot be recovered.
+- **Native host tests on macOS** ([#3](https://github.com/gaskb/cozy-fm1-games/issues/3)): keep large buffers in the `.pool` section on embedded builds and use normal host storage for the simulator. No local source changes are necessary on macOS.
+
+### Added
+- Automated high-score migration, invalid record, quiet-audio, failure and retry tests for FM-1 and SMK-37 host builds.
+
+### Changed
+- Bilingual README and changelog, installation/recovery guide, and documented GasKB Production workflow ([#4](https://github.com/gaskb/cozy-fm1-games/issues/4)).
+- Package identity: `FM-1_02701001`.
 
 ## [0.10.0] - 2026-12-27
 

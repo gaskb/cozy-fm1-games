@@ -1,0 +1,152 @@
+# Changelog
+
+[English](CHANGELOG.md) | Italiano
+
+Tutte le modifiche rilevanti di **Cozy FM-1 Games** sono documentate in questo file.
+
+## [0.10.1] - 2026-12-29
+
+### Correzioni
+
+- **Record** ([#1](https://github.com/gaskb/cozy-fm1-games/issues/1)): migrazione dei record validi della v0.9.5 nel formato a 32 slot, compatibilità con v0.10.0, scritture flash differite dopo Game Over e HOME fino all'esaurimento dell'audio. In caso di errore i record restano in RAM con tentativi limitati. I record precedenti già sovrascritti non sono recuperabili.
+- **Test host nativi su macOS** ([#3](https://github.com/gaskb/cozy-fm1-games/issues/3)): i buffer grandi restano nel segmento `.pool` su embedded e utilizzano la memoria normale nel simulatore. Non occorre modificare il sorgente su macOS.
+
+### Novità
+
+- Test automatici di migrazione, dati invalidi, silenzio audio, errori e nuovi tentativi di scrittura per le configurazioni host FM-1 e SMK-37.
+
+### Modifiche
+
+- README e changelog bilingui, guida all'installazione e recupero, workflow GasKB Production documentato ([#4](https://github.com/gaskb/cozy-fm1-games/issues/4)).
+- Identità del pacchetto: `FM-1_02701001`.
+
+## [0.10.0] - 2026-12-27
+
+### Novità
+
+- **Audio Engine v3** (`arcade_audio.h`, `arcade_drums_pcm.h`, `outrun_bgm.h`, `tools/gen_drums.py`, `tools/mid2bgm.py`):
+  - Kit a 8 percussioni PCM arcade anni '80, 22,05 kHz a 8 bit, mixer stereo interpolato a sei canali, kick, snare con riverbero, clap, hi-hat chiuso/aperto, crash, tom e conga, cowbell.
+  - Sette timbri FM ispirati a YM2151 (`BRASS`, `LEAD`, `BASS`, `PIANO`, `EP`, `BELL`, `PAD`) controllati da Program Change MIDI, ADSR a quattro stadi, tre operatori e Pitch Bend.
+  - Colonna sonora completa di OutRun (eliminato il limite di 88 s), radio e cambio stazione `FX` dalla schermata iniziale, ripresa dopo pausa (`bgm_set_paused`).
+- **Menu a cinque categorie** (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`), cinque righe visibili, scrollbar proporzionale, cambio categoria via `OCT−`/`OCT+`, `KNOB2`, `C`/`E`, scorrimento e selezione casuale `ARP`.
+- **Gorillas**: artiglieria con due manopole, angolo e potenza, crateri, vento, sole animato, modalità `1P VS CPU` e `2P DUEL`.
+- **Synth Simon**: memoria audiovisiva FM con LED a luce tenue e flash della nota attiva, Classic a quattro tasti e Maestro a sette tasti.
+- **2048**: puzzle con tessere colorate, audio pentatonico, record a cinque cifre e modalità infinita.
+
+### Modifiche
+
+- Registro dei 16 giochi `game_desc_t` e input uniforme `arcade_input_t` con tutti gli encoder.
+- Tabella di 32 record (`version = 2`) e salvataggio differito al Game Over o HOME per ridurre interruzioni audio e usura flash.
+- GitHub Actions aggiornate alle versioni native Node.js 24 (`checkout@v7`, `setup-python@v7`, `upload-artifact@v7`, `attest-build-provenance@v4`, `action-gh-release@v3`).
+- Correzione del buffer HUD di OutRun (`hud1[17]`), versione nel menu e portabilità `KEY_LED()` su SMK-37 (`FM-1_02701000`).
+
+## [0.9.5] - 2026-12-26
+
+### Modifiche
+
+- **Audio Engine v2** (`arcade_audio.h`, `tools/mid2bgm.py`, `outrun_bgm.h`): sette voci FM polifoniche ispirate a YM2151 e cinque percussioni sintetizzate per OutRun. Lead con vibrato ritardato, basso slap, accordi di piano elettrico a tre voci e vibrafono.
+- Correzione della gestione di accordi e ottave MIDI anche per Synth Hero, panning stereo, delay arcade stereo (8 KB RAM) e soft clipping.
+- Musica di Tetris e Circus Charlie con lead modulato, basso FM e percussioni; effetti arcade con variazioni di intonazione e rumore filtrato (`FM-1_02700905`).
+
+## [0.9.4] - 2026-12-12
+
+### Correzioni
+
+- Aggiunti i glifi `J`, `Q`, `Z` e `-` alla schermata del bootloader (`firmware/loader/ldr_screen.c`) per visualizzare correttamente `COZY-FM1` (`FM-1_02700904`).
+
+## [0.9.3] - 2026-12-12
+
+### Modifiche
+
+- LED `PLAY` e `REC` accesi nel menu Arcade; avvio del gioco anche con `REC`.
+- Tetris: sostituita la caduta istantanea con caduta accelerata 2× tenendo premuto `D`/`SEL` o `F`/`REC` (`FM-1_02700903`).
+
+## [0.9.2] - 2026-12-11
+
+### Modifiche
+
+- **Circus Charlie**: coordinate uniformi, bracieri distanziati, cerchi di fuoco 84/72 px, bonus, traiettorie di salto, checkpoint ogni 20 m e invulnerabilità al rientro.
+- **Lady Bug**: labirinto 15×15 con fiori raggiungibili, teschi aggirabili (+100 contro i nemici), porte girevoli, nemici più lenti, cuori congelanti per tre secondi e sterzata con tasto tenuto premuto.
+- **Dig Dug**: tubo dell'arpione collegato di due tessere, gonfiaggio automatico con `F`/`REC`, pattugliamento più lento, occhi lampeggianti, avviso di caduta rocce di 0,9 s e rientro sicuro (`FM-1_02700902`).
+
+## [0.9.1] - 2026-12-11
+
+### Correzioni
+
+- **Circus Charlie**: cerchi di fuoco più grandi (76/62 px), altezza del salto e collisioni più permissive (`FM-1_02700901`).
+
+## [0.9] - 2026-12-11
+
+### Novità
+
+- **Circus Charlie**: salti con il leone attraverso cerchi e bracieri fino a 100 m, musica chiptune attivabile con `FX`.
+- **Lady Bug**: labirinto 15×15 con porte a 90°, fiori, cuori e teschi.
+- **Dig Dug**: tunnel, caduta di rocce e gonfiaggio dei nemici con `F`/`REC`.
+- Menu a 13 giochi con LED dedicati e record a quattro cifre (`FM-1_02700900`).
+
+## [0.8.2] - 2026-11-27
+
+### Correzioni
+
+- Record HUD `HI` esteso a quattro cifre in Arkanoid, Frogger, Galaga e Pac-Man (`FM-1_02700802`).
+
+## [0.8.1] - 2026-11-27
+
+### Modifiche
+
+- Identità a otto cifre `FM-1_027xyyzz` (SMK-37 `*_027xyyz`) per la compatibilità con Firmware Hub (`FM-1_02700801`).
+
+## [0.8] - 2026-11-26
+
+### Novità
+
+- Mappa LED per gioco (`arcade_update_leds`), con tasti e pulsanti attivi e indicatori `PLAY`/`HOME`.
+- Demo su hardware reale in `photos/` e `README.md`.
+- Manifest Firmware Hub (`fmhub.json`) e identità univoca `FM-1_02700800`.
+
+## [0.7] - 2026-11-19
+
+### Novità
+
+- **Dino Run**: corsa del T-Rex con salti, abbassamenti, cactus, pterodattili e ciclo giorno/notte.
+- **Flappy Bird**: schiva i tubi con effetti sintetizzati pentatonici.
+
+## [0.6] - 2026-11-17
+
+### Novità
+
+- **Synth Hero**: gioco ritmico con modalità BASE (sette tasti bianchi) e HIGH (dodici tasti cromatici).
+- **Frogger**: attraversamento di strada e fiume in 13 righe, cinque arrivi.
+- **Galaga**: campo stellare, formazione aliena, nemici in picchiata e astronave a doppio laser.
+- **Pac-Man**: labirinto 19×19 con pallini, power pellet e quattro fantasmi.
+- Menu Arcade a otto giochi scorrevole.
+
+## [0.5] - 2026-11-17
+
+### Novità
+
+- Musica di OutRun con sintesi FM a quattro voci e due operatori più percussioni sintetizzate (kick, snare, hi-hat).
+
+### Modifiche
+
+- Ridotto il traffico di OutRun a una vettura avversaria per una maggiore fluidità.
+
+## [0.4] - 2026-11-17
+
+### Novità
+
+- **OutRun**: strada raster pseudo-3D, tramonto in parallasse, palme, checkpoint e auto sportiva.
+
+## [0.3] - 2026-11-17
+
+### Novità
+
+- Menu Arcade con tre giochi e record persistenti.
+- **Tetris**: griglia 10×20, wall kick, anteprima NEXT, caduta istantanea, musica chiptune a due voci.
+- **Arkanoid**: 5×9 mattoncini colorati, fisica Q8 e racchetta tramite `KNOB1`/`SELECT`.
+
+## [0.1 - 0.2] - 2026-11-17
+
+### Novità
+
+- Prima versione di **Snake** basata su Dinghy (`STORE_MAGIC = "SNK1"`), effetti chiptune e comandi di direzione con i tasti `C`, `D`, `E`, `C#`/`D#`.

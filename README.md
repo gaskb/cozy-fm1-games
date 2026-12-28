@@ -1,5 +1,7 @@
 # Cozy FM-1 Games (`cozy-fm1-games`)
 
+English | [Italiano](README.it.md)
+
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-orange?style=flat&logo=kofi)](https://ko-fi.com/gaskb)
 
 16-in-1 Arcade & Synth firmware for the **M-VAVE FM-1** pocket synthesizer, built on [Dinghy](https://github.com/zvenson/dinghy) (Felucca / SLOOP platform).
@@ -12,7 +14,35 @@
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.10.0`
+## What's New in `v0.10.1`
+
+- Preserve the 13 high scores from v0.9.5 when upgrading, if the legacy record is still present. Existing v0.10.0 records retain their format.
+- Save on Game Over or HOME after audio has drained. Failed flash writes keep scores in RAM, with up to three attempts per save request.
+- Run the host simulator natively on macOS, with automated score migration and retry tests on both board configurations.
+- Bilingual user and release documentation. Package identity: `FM-1_02701001`.
+
+## Install and recover
+
+Download the package for your exact keyboard model from the [latest release](https://github.com/gaskb/cozy-fm1-games/releases/latest). Firmware packages are also available through [The Firmware Hub](https://thefirmwarehub.com/).
+
+| Model | v0.10.1 package |
+| --- | --- |
+| FM-1 | `cozy-fm1-games-0.10.1.fwsc` |
+| SMK-37 Pro | `cozy-fm1-games-0.10.1-smk37.fwsc` |
+| SMK-37 Elite | `cozy-fm1-games-0.10.1-smk37-elite.fwsc` |
+| MKE-P37 | `cozy-fm1-games-0.10.1-smk37-mke.fwsc` |
+
+Connect the keyboard by USB and follow the Firmware Hub installer. Alternatively, from this repository with Python 3 and the MIDI dependencies installed:
+
+```sh
+python3 -m pip install mido python-rtmidi
+python3 tools/fm1_install.py --info
+python3 tools/fm1_install.py PATH_TO_MODEL_PACKAGE.fwsc
+```
+
+The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.10.0](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.0); v0.10.1 uses the same score format. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
+
+## Highlights from `v0.10.0`
 
 - **Audio Engine v3 (`arcade_audio.h`, `arcade_drums_pcm.h`, `outrun_bgm.h`)**:
   - **Full-length OutRun OST** (no 88s cutoff): *Magical Sound Shower* (5:38), *Passing Breeze* (6:08), and *Splash Wave* (5:51) — also improving **Synth Hero**, plus live radio playback & `FX` station switching right from the OutRun title screen and pause-safe resume.
@@ -20,7 +50,7 @@
   - **7 dynamic YM2151-inspired FM patches** driven by MIDI Program Changes (`BRASS`, `LEAD`, `BASS`, `PIANO`, `EP`, `BELL`, `PAD`) with 4-stage ADSR envelopes, 3-op harmonic color, and Pitch Bend.
 - **5-Tab Categorized Menu (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`)**: 5 visible rows, dynamic proportional scrollbar, `OCT−`/`OCT+` / `KNOB2` / `C`–`E` tab switching, multi-detent encoder scroll, and `ARP` random launch.
 - **3 New Games (`16-in-1`)**: **Gorillas** (dual-knob artillery with destructible skyline craters, 1P vs CPU & 2P Duel), **Synth Simon** (FM chime memory game using physical key LEDs + dim glow landmarks), and **2048** (cozy tile-sliding puzzle with pentatonic merge audio).
-- **Architecture & Flash Reliability**: unified `game_desc_t` registry, full multi-encoder `arcade_input_t`, fixed 32-slot high-score storage (`version = 2`), and deferred flash writes (saved only when audio is silent on Game Over / `HOME`).
+- **Architecture & Flash Reliability**: unified `game_desc_t` registry, full multi-encoder `arcade_input_t`, fixed 32-slot high-score storage (`version = 2`), and deferred flash writes.
 - **Package identity**: `FM-1_02701000` (`FM-1_027xyyzz`).
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
@@ -44,7 +74,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 15. **Lady Bug** *(Maze)* — 15×15 maze with green rotating doors that flip 90° to trap pursuing bugs, plus flowers, hearts, and skulls.
 16. **Dig Dug** *(Maze)* — Dig underground tunnels, drop rocks on enemies, and pump them up with `F` / `REC`.
 
-All high scores are saved to flash (`STORE_MAGIC = "SNK1"`). Press **`HOME`** from any game to return to the Arcade menu.
+High scores are saved to flash (`STORE_MAGIC = "SNK1"`) after Game Over or **`HOME`** once audio is quiet. Wait at the menu before powering off. Press **`HOME`** from any game to return to the Arcade menu.
 
 ## Controls
 
@@ -62,7 +92,7 @@ All high scores are saved to flash (`STORE_MAGIC = "SNK1"`). Press **`HOME`** fr
 | **Snake** | `KNOB1` / `SELECT` | Turn left / right (90°) |
 | **Tetris** | `C` / `E` / `D` | Move Left / Right / Soft Drop |
 | **Tetris** | `C#`–`D#` / `KNOB1` | Rotate |
-| **Tetris** | `F` / `REC` | Hard Drop |
+| **Tetris** | `F` / `REC` | 2× fast drop |
 | **Tetris** | `FX` | Toggle BGM (Korobeiniki) |
 | **Arkanoid** | `KNOB1` / `SELECT` (or `C`/`E`) | Move paddle |
 | **Arkanoid** | `PLAY` / `C#` / `F` | Launch ball / Pause |
@@ -70,7 +100,7 @@ All high scores are saved to flash (`STORE_MAGIC = "SNK1"`). Press **`HOME`** fr
 
 ## Per-Game LED Map
 
-Active buttons and piano keys light up automatically from each game's descriptor (`arcade_set_leds` in `firmware/src/arcade_common.h`; `PLAY` lights up while a game is running, and `HOME` lights up in every game to return to the menu):
+Active buttons and piano keys light up automatically from each game's descriptor (`arcade_set_leds` in `firmware/src/arcade_common.h`; `PLAY` lights up while a game is running, and `HOME` lights up in every game to return to the menu). This map applies to FM-1; SMK-37 has button and pad LEDs but no piano key LEDs.
 
 | Screen | Lit Buttons (besides `PLAY` / `HOME`) | Lit Piano Keys |
 | --- | --- | --- |
@@ -97,10 +127,27 @@ Active buttons and piano keys light up automatically from each game's descriptor
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.0
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.1
 ```
 
-Output package: `build/cozy-fm1-games-0.10.0.fwsc` (identity `FM-1_02701000`).
+Output package: `build/cozy-fm1-games-0.10.1.fwsc` (identity `FM-1_02701001`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
+
+## Development and verification
+
+**GasKB level: Production.** Track planned changes in [GitHub Issues](https://github.com/gaskb/cozy-fm1-games/issues), estimate them with `abeti::N` (Fibonacci), and use a topic branch with tested, atomic commits in the form `[TYPE] [#N] - Description`. Keep the original commit history. Follow [the embedded rules](docs/RULES.md) for memory, integer arithmetic and audio timing.
+
+Run the native simulator on macOS or Linux using a C compiler, Python 3 and Pillow (no JieLi toolchain or Docker needed for these host tests):
+
+```sh
+python3 -m pip install Pillow
+sh tests/run_host.sh
+BOARD=smk37 sh tests/run_host.sh
+sh tests/run_score_tests.sh
+```
+
+Screens and audio are saved under `build/host/`. The full package/OTA test suite runs after building all model packages (FM-1 last): `sh tests/run_tests.sh`.
+
+Release from the reviewed commit using a Semantic Versioning tag `vX.Y.Z`; the tag supplies the build version and package identity. Update both language versions of README and changelog, verify host and package tests, and request an independent review. The [release workflow](.github/workflows/release.yml) builds all four packages, runs host/OTA checks and publishes SHA-256 checksums plus provenance attestations. Keep the previous matching release available for recovery. A physical-device smoke test should verify startup, menu, keyboard/knobs, an update and saved scores; record any checks that could not be performed.
 
 ## Credits & License
 

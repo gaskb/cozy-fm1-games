@@ -1,4 +1,6 @@
-# Make it yours
+# Make it yours (Dinghy template reference)
+
+This upstream guide describes how Cozy FM-1 Games was derived from Dinghy. For this project’s current build names, package identity, development and release process see the [README](../README.md); keep the upstream attribution.
 
 Dinghy is meant to be copied. This is how a copy becomes your firmware, gets released, and gets into the
 [FM-1 Firmware Hub](https://thefirmwarehub.com) next to the others.

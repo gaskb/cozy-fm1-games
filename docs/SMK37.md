@@ -1,7 +1,7 @@
-# Dinghy on the SMK-37
+# Cozy FM-1 Games on the SMK-37
 
 The M-Vave **SMK-37** (sold as SMK-37 Pro, SMK-37 Elite and MKE-P37: one keyboard, three names) runs on the FM-1's
-chip, the JieLi AC791N. Dinghy builds for it from the same source: your app compiles unchanged, and `BOARD_SMK37` gives
+chip, the JieLi AC791N. Cozy FM-1 Games builds for it from the same source: the arcade app compiles unchanged, and `BOARD_SMK37` gives
 you the keybed's velocity, the outer keys, the pads with their colours, the faders and the wheels
 ([API.md](API.md#the-smk-37) lists the calls).
 
@@ -13,14 +13,14 @@ runs on real SMK-37s.
 ## Build
 
 ```sh
-./build.sh --board smk37                 # SMK-37 Pro:   build/dinghy-smk37.fwsc,       identity SMK-37 Pro_990
-./build.sh --board smk37 --model elite   # SMK-37 Elite: build/dinghy-smk37-elite.fwsc, identity SMK-37 Elite_990
-./build.sh --board smk37 --model mke     # MKE-P37:      build/dinghy-smk37-mke.fwsc,   identity MKE-P37_990
+./build.sh --board smk37                 # SMK-37 Pro:   build/cozy-fm1-games-smk37.fwsc,       identity SMK-37 Pro_0270000
+./build.sh --board smk37 --model elite   # SMK-37 Elite: build/cozy-fm1-games-smk37-elite.fwsc, identity SMK-37 Elite_0270000
+./build.sh --board smk37 --model mke     # MKE-P37:      build/cozy-fm1-games-smk37-mke.fwsc,   identity MKE-P37_0270000
 ./build.sh                               # the FM-1 (build it last: the tests read its binaries)
 ```
 
 The model name goes into the identity, the update loader and the update record: M-Vave's updater only takes a unit's
-own factory package back, so each name needs its own package. `--release X.Y` works as on the FM-1.
+own factory package back, so each name needs its own package. `--release X.Y.Z` works as on the FM-1.
 
 On the host: `BOARD=smk37 tests/run_host.sh [script]`. A script line can then also hit a pad (`T pad P V`), move a
 fader (`T fader F V`) or a wheel (`T wheel W RAW`), set the velocity of the keys (`T vel V`) or play an outer key
@@ -31,7 +31,7 @@ fader (`T fader F V`) or a wheel (`T wheel W RAW`), set the velocity of the keys
 The same installer as for the FM-1; it knows the SMK-37's names:
 
 ```sh
-python3 tools/fm1_install.py build/dinghy-smk37.fwsc --yes
+python3 tools/fm1_install.py build/cozy-fm1-games-smk37.fwsc --yes
 ```
 
 Back to the stock firmware: M-Vave's updater with the unit's factory package, or the
@@ -50,8 +50,7 @@ Back to the stock firmware: M-Vave's updater with the unit's factory package, or
 | app slot | 0x8DFBC | 0x97400 |
 
 **The store's owner.** The ports share the SMK-37's store under the kit's convention: a tag at 0xAF000
-("SMK37DATA" + the family) says whose data it is. Dinghy's family is `DINGHY` (`DATA_FAMILY` in tools/build.py; give
-your fork its own, 1..7 of A-Z 0-9). At boot, anything that is not yours (the stock settings, another port's data) is
+("SMK37DATA" + the family) says whose data it is. Cozy FM-1 Games uses the family `COZYFM` (`DATA_FAMILY` in tools/build.py). A new fork should choose its own family, 1..7 of A-Z 0-9. At boot, anything that is not yours (the stock settings, another port's data) is
 cleared once and the tag written; it is never read.
 
 **What is never touched.** The head (0x0..0x3FFF), BT pairing and the key / pad calibration (0xC0000..0xC1FFF), the
