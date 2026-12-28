@@ -273,19 +273,20 @@ static void return_to_menu(void)
 {
     active_game = -1;
     bgm_set(0u);
-    arcade_flush_scores();
+    arcade_save_when_silent();
     draw_menu();
+}
+
+static void arcade_poll_scores(void)
+{
+    if (scores_flush_req && arcade_audio_silent()) arcade_flush_scores();
 }
 
 static void app_main(void)
 {
     uint32_t prev_keys = 0u;
-    uint32_t i;
 
-    if (settings_load(&save_data, sizeof save_data) || save_data.version != SAVE_DATA_VER) {
-        save_data.version = SAVE_DATA_VER;
-        for (i = 0u; i < MAX_GAMES_SLOTS; i++) save_data.hi[i] = 0u;
-    }
+    arcade_load_scores();
 
     active_game = -1;
     draw_menu();
@@ -310,10 +311,9 @@ static void app_main(void)
         in.enc_knob[3] = fm1_enc_take(ENC_KNOB4);
         in.turn        = in.enc_knob[0] + in.enc_select;
 
-        /* Deferred flash save: flush once audio is completely silent */
-        if (scores_flush_req && arcade_audio_silent()) {
-            arcade_flush_scores();
-        }
+
+        /* Process deferred flash writes before dispatching new input. */
+        arcade_poll_scores();
 
         if (active_game < 0) {
             uint8_t list[MAX_GAMES_SLOTS];

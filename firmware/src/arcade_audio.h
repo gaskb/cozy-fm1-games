@@ -50,7 +50,8 @@ static struct {
 } sfx_q;
 
 static volatile uint32_t sfx_seq = 0;
-static uint32_t sfx_seen = 0, sfx_idx = 0, sfx_rem = 0, sfx_ph = 0, sfx_inc = 0;
+static volatile uint32_t sfx_seen = 0;
+static uint32_t sfx_idx = 0, sfx_rem = 0, sfx_ph = 0, sfx_inc = 0;
 static int32_t sfx_amp = 0, sfx_gate = 0, sfx_sweep_cur = 0;
 static uint8_t sfx_noise_cur = 0;
 
@@ -125,7 +126,7 @@ static const tet_step_t CIRCUS_BGM[] = {
 static volatile uint8_t bgm_enabled = 0;
 static volatile uint8_t bgm_paused = 0;
 static volatile uint32_t bgm_gen = 0;
-static uint32_t bgm_seen_gen = 0;
+static volatile uint32_t bgm_seen_gen = 0;
 
 /* Tetris / Circus chiptune state */
 static uint32_t tet_idx = 0, tet_rem = 0, tet_beat = 0;
@@ -203,6 +204,10 @@ static int16_t dly_l[2048] POOL_STORAGE;
 static int16_t dly_r[2048] POOL_STORAGE;
 static uint32_t dly_pos = 0;
 
+/* Allow the cross-fed delay and queued audio blocks to drain before flash erase. */
+#define AUDIO_QUIET_FRAMES 22050u
+static volatile uint32_t audio_quiet_frames;
+
 static void trigger_pcm_drum(uint32_t slot, const int8_t *pcm, uint32_t len,
                              uint32_t inc_q8, int32_t gain, int16_t pan_l, int16_t pan_r)
 {
@@ -230,13 +235,8 @@ static void bgm_set_paused(uint8_t paused)
 
 static int arcade_audio_silent(void)
 {
-    uint32_t d;
-    if ((bgm_enabled != 0u && !bgm_paused) || sfx_seq != sfx_seen || sfx_rem != 0u || sfx_amp != 0)
-        return 0;
-    for (d = 0u; d < PCM_DRUM_CH; d++) {
-        if (drm[d].pcm != 0) return 0;
-    }
-    return 1;
+    return bgm_gen == bgm_seen_gen && sfx_seq == sfx_seen &&
+           (bgm_enabled == 0u || bgm_paused) && audio_quiet_frames >= AUDIO_QUIET_FRAMES;
 }
 
 static void reset_bgm_state(void)
@@ -315,7 +315,8 @@ static void trigger_or_event(const bgm_ev_t *ev)
 
 static void app_audio(int32_t *out, uint32_t n)
 {
-    uint32_t i;
+    uint32_t i, d;
+    int source_active;
     uint32_t seq = sfx_seq;
     uint32_t gen = bgm_gen;
 
@@ -336,11 +337,16 @@ static void app_audio(int32_t *out, uint32_t n)
         }
     }
 
+    source_active = (bgm_enabled != 0u && !bgm_paused) || sfx_rem != 0u || sfx_amp != 0;
+    if (!bgm_paused) {
+        for (d = 0u; d < PCM_DRUM_CH; d++)
+            if (drm[d].pcm) source_active = 1;
+    }
+    if (source_active) audio_quiet_frames = 0u;
+
     for (i = 0u; i < n; i++) {
         int32_t mix_l = 0, mix_r = 0;
         int32_t nz_raw;
-        uint32_t d;
-
         /* Shared LFSR noise for explosion SFX */
         lfsr = (lfsr >> 1) ^ (-(lfsr & 1u) & 0xB400u);
         nz_raw = (int32_t)((lfsr & 0xFFu) << 7) - 16384;
@@ -561,4 +567,6 @@ static void app_audio(int32_t *out, uint32_t n)
             out[2u * i + 1u] += soft_clip(out_r);
         }
     }
+    if (!source_active && audio_quiet_frames < AUDIO_QUIET_FRAMES)
+        audio_quiet_frames += n;
 }

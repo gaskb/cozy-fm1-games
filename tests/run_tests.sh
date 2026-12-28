@@ -18,6 +18,7 @@ run() { echo "== $1"; shift; "$@" || fail=1; }
 
 [ -f build/cozy-fm1-games.fwsc ] || { echo "run ./build.sh first"; exit 1; }
 
+run "Arcade high-score migration, failures and quiet saves (both boards)" sh tests/run_score_tests.sh
 run "FM-1 app on the host: the default script plays, screens and sound" sh tests/run_host.sh
 run "SMK-37 app on the host: the default script" env BOARD=smk37 sh tests/run_host.sh
 run "FM-1 MIDI: USB, the TRS jack, a clock, the channel" sh tests/run_host.sh tests/scripts/midi.txt

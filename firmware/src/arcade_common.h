@@ -79,6 +79,11 @@ typedef struct {
 static arcade_save_t save_data;
 static uint8_t scores_dirty = 0u;
 static uint8_t scores_flush_req = 0u;
+static uint8_t scores_save_attempts = 0u;
+static uint32_t scores_last_attempt_ms;
+
+#define SCORE_SAVE_MAX_ATTEMPTS 3u
+#define SCORE_SAVE_RETRY_MS 1000u
 
 static void arcade_record_hi(uint8_t gid, uint16_t score)
 {
@@ -88,22 +93,56 @@ static void arcade_record_hi(uint8_t gid, uint16_t score)
     }
 }
 
-/* Request a deferred flash save as soon as audio goes silent (e.g. on Game Over) */
+/* Request a deferred flash save as soon as the audio is quiet. */
 static void arcade_save_when_silent(void)
 {
-    if (scores_dirty) scores_flush_req = 1u;
+    if (scores_dirty && !scores_flush_req) {
+        scores_save_attempts = 0u;
+        scores_flush_req = 1u;
+    }
 }
 
-/* Immediate flash save (call only when audio is stopped, e.g. on HOME / menu) */
+static void arcade_load_scores(void)
+{
+    /* v0.9.5 and earlier: 13 uint16_t scores, in this exact order. */
+    static const uint8_t legacy_ids[] = {
+        GID_SNAKE, GID_TETRIS, GID_ARKANOID, GID_OUTRUN, GID_HERO,
+        GID_FROGGER, GID_GALAGA, GID_PACMAN, GID_DINO, GID_FLAPPY,
+        GID_CIRCUS, GID_LADYBUG, GID_DIGDUG
+    };
+    uint16_t legacy_scores[sizeof legacy_ids];
+    uint32_t i;
+
+    if (!settings_load(&save_data, sizeof save_data) && save_data.version == SAVE_DATA_VER)
+        return;
+
+    save_data.version = SAVE_DATA_VER;
+    for (i = 0u; i < MAX_GAMES_SLOTS; i++) save_data.hi[i] = 0u;
+
+    if (!settings_load(legacy_scores, sizeof legacy_scores)) {
+        for (i = 0u; i < sizeof legacy_ids; i++)
+            save_data.hi[legacy_ids[i]] = legacy_scores[i];
+        scores_dirty = 1u;
+        arcade_save_when_silent();
+    }
+}
+
+/* Called at a quiet point only. Failed writes retain RAM scores and get a
+ * bounded retry budget. A later HOME/Game Over gives exhausted writes a new budget. */
 static void arcade_flush_scores(void)
 {
-    if (!scores_dirty) {
-        scores_flush_req = 0u;
+    if (!scores_flush_req) return;
+    if (scores_save_attempts && (uint32_t)(fm1_ms - scores_last_attempt_ms) < SCORE_SAVE_RETRY_MS)
         return;
+
+    scores_last_attempt_ms = fm1_ms;
+    if (!settings_save(&save_data, sizeof save_data)) {
+        scores_dirty = 0u;
+        scores_flush_req = 0u;
+        scores_save_attempts = 0u;
+    } else if (++scores_save_attempts >= SCORE_SAVE_MAX_ATTEMPTS) {
+        scores_flush_req = 0u;
     }
-    scores_dirty = 0u;
-    scores_flush_req = 0u;
-    settings_save(&save_data, sizeof save_data);
 }
 
 static uint32_t arcade_rng = 0x12345678u;
