@@ -282,6 +282,56 @@ static void arcade_poll_scores(void)
     if (scores_flush_req && arcade_audio_silent()) arcade_flush_scores();
 }
 
+/* Shared by the main loop and host regression tests. */
+static void arcade_dispatch_input(const arcade_input_t *in)
+{
+    if (active_game < 0) {
+        uint8_t list[MAX_GAMES_SLOTS];
+        uint32_t count = menu_build_list(menu_cat, list);
+        int32_t tab_delta = 0;
+
+        if (in->enc_knob[1] > 0 || (in->down_btns & (1u << BTN_OCT_UP)) || (in->down_keys & MASK_KEY_E)) {
+            tab_delta = 1;
+        } else if (in->enc_knob[1] < 0 || (in->down_btns & (1u << BTN_OCT_DOWN)) || (in->down_keys & MASK_KEY_C)) {
+            tab_delta = -1;
+        }
+
+        if (tab_delta != 0) {
+            menu_cat = (uint8_t)((menu_cat + (tab_delta > 0 ? 1u : (NUM_CATS - 1u))) % NUM_CATS);
+            sfx_turn();
+            draw_menu();
+            return;
+        }
+
+        if (count > 0u) {
+            int32_t list_delta = in->turn;
+            if ((in->down_keys & MASK_KEY_D) || (in->down_btns & (1u << BTN_SEL)))  list_delta += 1;
+            if ((in->down_keys & MASK_KEY_UP) || (in->down_btns & (1u << BTN_ENV))) list_delta -= 1;
+
+            if (list_delta != 0) {
+                int32_t next = ((int32_t)menu_sel[menu_cat] + list_delta) % (int32_t)count;
+                if (next < 0) next += (int32_t)count;
+                menu_sel[menu_cat] = (uint8_t)next;
+                sfx_turn();
+                draw_menu();
+            } else if (in->down_btns & (1u << BTN_ARP)) {
+                uint32_t pick = arcade_rand() % count;
+                menu_sel[menu_cat] = (uint8_t)pick;
+                sfx_start();
+                launch_game(list[pick]);
+            } else if ((in->down_btns & ((1u << BTN_PLAY) | (1u << BTN_REC))) || (in->down_keys & MASK_KEY_F)) {
+                sfx_start();
+                launch_game(list[menu_sel[menu_cat]]);
+            }
+        }
+        return;
+    }
+
+    if (GAMES[active_game].tick(in)) {
+        return_to_menu();
+    }
+}
+
 static void app_main(void)
 {
     uint32_t prev_keys = 0u;
@@ -315,50 +365,6 @@ static void app_main(void)
         /* Process deferred flash writes before dispatching new input. */
         arcade_poll_scores();
 
-        if (active_game < 0) {
-            uint8_t list[MAX_GAMES_SLOTS];
-            uint32_t count = menu_build_list(menu_cat, list);
-            int32_t tab_delta = 0;
-
-            if (in.enc_knob[1] > 0 || (in.down_btns & (1u << BTN_OCT_UP)) || (in.down_keys & MASK_KEY_E)) {
-                tab_delta = 1;
-            } else if (in.enc_knob[1] < 0 || (in.down_btns & (1u << BTN_OCT_DOWN)) || (in.down_keys & MASK_KEY_C)) {
-                tab_delta = -1;
-            }
-
-            if (tab_delta != 0) {
-                menu_cat = (uint8_t)((menu_cat + (tab_delta > 0 ? 1u : (NUM_CATS - 1u))) % NUM_CATS);
-                sfx_turn();
-                draw_menu();
-                continue;
-            }
-
-            if (count > 0u) {
-                int32_t list_delta = in.turn;
-                if ((in.down_keys & MASK_KEY_D) || (in.down_btns & (1u << BTN_SEL)))  list_delta += 1;
-                if ((in.down_keys & MASK_KEY_UP) || (in.down_btns & (1u << BTN_ENV))) list_delta -= 1;
-
-                if (list_delta != 0) {
-                    int32_t next = ((int32_t)menu_sel[menu_cat] + list_delta) % (int32_t)count;
-                    if (next < 0) next += (int32_t)count;
-                    menu_sel[menu_cat] = (uint8_t)next;
-                    sfx_turn();
-                    draw_menu();
-                } else if (in.down_btns & (1u << BTN_ARP)) {
-                    uint32_t pick = arcade_rand() % count;
-                    menu_sel[menu_cat] = (uint8_t)pick;
-                    sfx_start();
-                    launch_game(list[pick]);
-                } else if ((in.down_btns & ((1u << BTN_PLAY) | (1u << BTN_REC))) || (in.down_keys & MASK_KEY_F)) {
-                    sfx_start();
-                    launch_game(list[menu_sel[menu_cat]]);
-                }
-            }
-            continue;
-        }
-
-        if (GAMES[active_game].tick(&in)) {
-            return_to_menu();
-        }
+        arcade_dispatch_input(&in);
     }
 }

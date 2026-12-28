@@ -82,8 +82,8 @@ static int g2048_has_moves(void)
         for (c = 0u; c < 4u; c++) {
             uint8_t v = g2048.grid[r][c];
             if (v == 0u) return 1;
-            if (c < 3u && g2048.grid[r][c + 1u] == v) return 1;
-            if (r < 3u && g2048.grid[r + 1u][c] == v) return 1;
+            if (v < 15u && c < 3u && g2048.grid[r][c + 1u] == v) return 1;
+            if (v < 15u && r < 3u && g2048.grid[r + 1u][c] == v) return 1;
         }
     }
     return 0;
@@ -194,6 +194,17 @@ static int g2048_slide_line(uint8_t line[4], uint8_t *max_exp, int *reached_2048
     return changed;
 }
 
+static void g2048_gameover(void)
+{
+    g2048.st = G2048_OVER;
+    fm1_led_key(BTN_PLAY, 0);
+    sfx_gameover();
+    arcade_save_when_silent();
+    lcd_fill(16, 84, 208, 82, C_BLACK);
+    draw_text_box(20, 90, 200, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
+    draw_text_box(20, 134, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+}
+
 /* dir: 0=left, 1=right, 2=up, 3=down */
 static void g2048_move(uint8_t dir)
 {
@@ -222,7 +233,8 @@ static void g2048_move(uint8_t dir)
     }
 
     if (!moved) {
-        sfx_wall();
+        if (g2048_has_moves()) sfx_wall();
+        else g2048_gameover();
         return;
     }
 
@@ -244,15 +256,7 @@ static void g2048_move(uint8_t dir)
     if (max_exp > 0u) sfx_merge(max_exp);
     else sfx_turn();
 
-    if (!g2048_has_moves()) {
-        g2048.st = G2048_OVER;
-        fm1_led_key(BTN_PLAY, 0);
-        sfx_gameover();
-        arcade_save_when_silent();
-        lcd_fill(16, 84, 208, 82, C_BLACK);
-        draw_text_box(20, 90, 200, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-        draw_text_box(20, 134, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
-    }
+    if (!g2048_has_moves()) g2048_gameover();
 }
 
 static void g2048_enter(void)
