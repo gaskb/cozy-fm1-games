@@ -128,6 +128,25 @@ static volatile uint8_t bgm_paused = 0;
 static volatile uint32_t bgm_gen = 0;
 static volatile uint32_t bgm_seen_gen = 0;
 
+#define BGM_EVENT_FRAMES (FS / 100u) /* MIDI delta unit: 10 ms */
+typedef struct {
+    const bgm_ev_t *events;
+    uint32_t count;
+} bgm_track_t;
+
+static const bgm_track_t BGM_TRACKS[] = {
+    { BGM_MAGICAL, BGM_MAGICAL_LEN },
+    { BGM_BREEZE, BGM_BREEZE_LEN },
+    { BGM_SPLASH, BGM_SPLASH_LEN }
+};
+
+/* The main loop sets the track and pre-roll at generation changes. The
+ * audio interrupt owns the rendered clock, including pre-roll, and pauses it
+ * with the sequencer. One block is the maximum clock reporting granularity. */
+static const bgm_track_t *bgm_track;
+static uint32_t bgm_preroll_frames, bgm_preroll_remaining;
+static volatile uint32_t bgm_rendered_frames;
+
 /* Tetris / Circus chiptune state */
 static uint32_t tet_idx = 0, tet_rem = 0, tet_beat = 0;
 static uint32_t tet_ph1 = 0, tet_inc1 = 0, tet_ph2 = 0, tet_inc2 = 0, tet_ph2m = 0;
@@ -221,16 +240,31 @@ static void trigger_pcm_drum(uint32_t slot, const int8_t *pcm, uint32_t len,
     drm[slot].pan_r = pan_r;
 }
 
-static void bgm_set(uint8_t song)
+static void bgm_start(uint8_t song, const bgm_track_t *track, uint32_t preroll)
 {
+    fm1_irq_off();
+    bgm_track = track;
+    bgm_preroll_frames = preroll;
     bgm_paused = 0u;
     bgm_enabled = song;
     bgm_gen++;
+    fm1_irq_on();
+}
+
+static void bgm_set(uint8_t song)
+{
+    const bgm_track_t *track = (song >= 2u && song <= 4u) ? &BGM_TRACKS[song - 2u] : 0;
+    bgm_start(song, track, 0u);
 }
 
 static void bgm_set_paused(uint8_t paused)
 {
     bgm_paused = paused;
+}
+
+static uint32_t bgm_clock(void)
+{
+    return bgm_gen == bgm_seen_gen ? bgm_rendered_frames : 0u;
 }
 
 static int arcade_audio_silent(void)
@@ -317,12 +351,15 @@ static void app_audio(int32_t *out, uint32_t n)
 {
     uint32_t i, d;
     int source_active;
+    uint32_t preroll = 0u;
     uint32_t seq = sfx_seq;
     uint32_t gen = bgm_gen;
 
     if (gen != bgm_seen_gen) {
-        bgm_seen_gen = gen;
         reset_bgm_state();
+        bgm_preroll_remaining = bgm_preroll_frames;
+        bgm_rendered_frames = 0u;
+        bgm_seen_gen = gen;
     }
 
     if (seq != sfx_seen) {
@@ -343,6 +380,10 @@ static void app_audio(int32_t *out, uint32_t n)
             if (drm[d].pcm) source_active = 1;
     }
     if (source_active) audio_quiet_frames = 0u;
+    if (!bgm_paused && bgm_enabled != 0u) {
+        preroll = bgm_preroll_remaining < n ? bgm_preroll_remaining : n;
+        bgm_preroll_remaining -= preroll;
+    }
 
     for (i = 0u; i < n; i++) {
         int32_t mix_l = 0, mix_r = 0;
@@ -389,7 +430,7 @@ static void app_audio(int32_t *out, uint32_t n)
         }
 
         /* 2. BGM channel */
-        if (!bgm_paused && (bgm_enabled == 1u || bgm_enabled == 5u)) {
+        if (!bgm_paused && i >= preroll && (bgm_enabled == 1u || bgm_enabled == 5u)) {
             /* Tetris / Circus: warm pulse lead + punchy FM bass + crisp PCM kick/hat */
             const tet_step_t *tbl = (bgm_enabled == 5u) ? CIRCUS_BGM : TETRIS_BGM;
             uint32_t tlen = (bgm_enabled == 5u) ? CIRCUS_BGM_LEN : TETRIS_BGM_LEN;
@@ -438,19 +479,17 @@ static void app_audio(int32_t *out, uint32_t n)
                 mix_r += out2;
             }
             vib_ph += 520000u;
-        } else if (!bgm_paused && bgm_enabled >= 2u) {
+        } else if (!bgm_paused && i >= preroll && bgm_track) {
             /* OutRun Audio Engine v3: 7-voice dynamic-patch YM2151-inspired FM */
-            const bgm_ev_t *stream = (bgm_enabled == 2u) ? BGM_MAGICAL :
-                                     (bgm_enabled == 3u) ? BGM_BREEZE : BGM_SPLASH;
-            uint32_t slen = (bgm_enabled == 2u) ? BGM_MAGICAL_LEN :
-                            (bgm_enabled == 3u) ? BGM_BREEZE_LEN : BGM_SPLASH_LEN;
+            const bgm_ev_t *stream = bgm_track->events;
+            uint32_t slen = bgm_track->count;
             uint32_t v;
             int32_t vib_val;
 
             while (or_wait_frames == 0u) {
                 const bgm_ev_t *ev = &stream[or_ev_idx];
                 if (ev->dt > 0u) {
-                    or_wait_frames = (uint32_t)ev->dt * 441u;
+                    or_wait_frames = (uint32_t)ev->dt * BGM_EVENT_FRAMES;
                     break;
                 }
                 trigger_or_event(ev);
@@ -537,7 +576,7 @@ static void app_audio(int32_t *out, uint32_t n)
         }
 
         /* 3. 6-Channel Stereo Interpolated 8-bit PCM Drum Engine */
-        if (!bgm_paused) {
+        if (!bgm_paused && i >= preroll) {
             for (d = 0u; d < PCM_DRUM_CH; d++) {
                 if (drm[d].pcm) {
                     uint32_t idx = drm[d].pos_q8 >> 8;
@@ -567,6 +606,7 @@ static void app_audio(int32_t *out, uint32_t n)
             out[2u * i + 1u] += soft_clip(out_r);
         }
     }
+    if (!bgm_paused && bgm_enabled != 0u) bgm_rendered_frames += n;
     if (!source_active && audio_quiet_frames < AUDIO_QUIET_FRAMES)
         audio_quiet_frames += n;
 }

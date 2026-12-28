@@ -7,7 +7,11 @@ enum { HR_TITLE = 0, HR_PLAY = 1, HR_PAUSE = 2, HR_OVER = 3 };
 
 #define HR_MAX_NOTES 24u
 #define HR_HIT_Y     192
-#define HR_FALL_SPEED 3   /* px per 25ms frame (~120 px/sec -> ~1.5s fall) */
+#define HR_SPAWN_Y 26
+#define HR_TRAVEL_FRAMES (FS * 1400u / 1000u)
+#define HR_SPACING_FRAMES (FS * 180u / 1000u)
+#define HR_PERFECT_FRAMES (FS * 120u / 1000u)
+#define HR_GOOD_FRAMES (FS * 250u / 1000u)
 
 /* Map chromatic pitch class (0=C .. 11=B) to white-key index (0=C .. 6=B) */
 static const uint8_t CHROM_TO_WHITE[12] = {0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6};
@@ -25,12 +29,13 @@ static struct {
     uint16_t score, combo, hits, misses;
     uint8_t judge; /* 0=none, 1=PERFECT, 2=GOOD, 3=MISS */
     uint8_t judge_t;
-    uint32_t last_ms, last_spawn_ms;
-
-    uint32_t stream_idx;
-    uint32_t acc_dt_ms;
+    uint32_t last_ms;
+    const bgm_track_t *track;
+    uint32_t stream_idx, next_frame, last_hit_frame;
+    uint8_t has_last_hit;
 
     struct {
+        uint32_t hit_frame;
         int16_t y;
         uint8_t lane;
         uint8_t active;
@@ -58,37 +63,60 @@ static void hr_draw_title(void)
     draw_text_box(12, 196, 216, &FONT_S, "PRESS PLAY TO ROCK!", RGB(255, 255, 255), 1);
 }
 
-static void hr_spawn_from_midi(uint32_t dt_ms)
+static void hr_miss(void)
 {
-    const bgm_ev_t *stream = (hr.song_idx == 0u) ? BGM_MAGICAL :
-                             (hr.song_idx == 1u) ? BGM_BREEZE : BGM_SPLASH;
-    uint32_t slen = (hr.song_idx == 0u) ? BGM_MAGICAL_LEN :
-                    (hr.song_idx == 1u) ? BGM_BREEZE_LEN : BGM_SPLASH_LEN;
+    hr.misses++;
+    hr.combo = 0u;
+    hr.judge = 3u;
+    hr.judge_t = 10u;
+}
 
-    hr.acc_dt_ms += dt_ms;
-    while (hr.acc_dt_ms >= (uint32_t)stream[hr.stream_idx].dt * 10u) {
-        const bgm_ev_t *ev = &stream[hr.stream_idx];
-        hr.acc_dt_ms -= (uint32_t)ev->dt * 10u;
-        if (ev->ch == 0u && ev->note > 0u && ev->vel > 0u) {
-            /* Spawn falling note if spacing >= 160 ms so it's playable */
-            if ((uint32_t)(fm1_ms - hr.last_spawn_ms) >= 180u) {
+/* All timestamps use the ISR's rendered-frame clock. The signed differences
+ * across uint32_t wrap are safe for the short look-ahead and hit windows. */
+static void hr_update_notes(uint32_t now)
+{
+    uint32_t i;
+    for (i = 0u; i < HR_MAX_NOTES; i++) {
+        if (hr.notes[i].active && (int32_t)(now - hr.notes[i].hit_frame) > (int32_t)HR_GOOD_FRAMES) {
+            hr.notes[i].active = 0u;
+            hr_miss();
+        }
+    }
+
+    /* Schedule the upcoming notes, including those before the music starts.
+     * Advance by encoded delta times even across loop boundaries. */
+    while ((int32_t)(hr.next_frame - now) <= (int32_t)HR_TRAVEL_FRAMES) {
+        const bgm_ev_t *ev = &hr.track->events[hr.stream_idx];
+        uint32_t hit_frame = hr.next_frame;
+        hr.stream_idx++;
+        if (hr.stream_idx >= hr.track->count) hr.stream_idx = 0u;
+        hr.next_frame += (uint32_t)hr.track->events[hr.stream_idx].dt * BGM_EVENT_FRAMES;
+
+        if (ev->ch != 0u || ev->note == 0u || ev->vel == 0u) continue;
+        if (hr.has_last_hit && hit_frame - hr.last_hit_frame < HR_SPACING_FRAMES) continue;
+        hr.last_hit_frame = hit_frame;
+        hr.has_last_hit = 1u;
+        if ((int32_t)(now - hit_frame) > (int32_t)HR_GOOD_FRAMES) {
+            hr_miss();
+            continue;
+        }
+        for (i = 0u; i < HR_MAX_NOTES; i++) {
+            if (!hr.notes[i].active) {
                 uint32_t pc = ev->note % 12u;
-                uint8_t lane = hr.high_mode ? (uint8_t)pc : CHROM_TO_WHITE[pc];
-                uint32_t i;
-                for (i = 0u; i < HR_MAX_NOTES; i++) {
-                    if (!hr.notes[i].active) {
-                        hr.notes[i].active = 1u;
-                        hr.notes[i].y = 26;
-                        hr.notes[i].lane = lane;
-                        hr.notes[i].is_black = hr.high_mode ? IS_BLACK[pc] : 0u;
-                        hr.last_spawn_ms = fm1_ms;
-                        break;
-                    }
-                }
+                hr.notes[i].active = 1u;
+                hr.notes[i].hit_frame = hit_frame;
+                hr.notes[i].lane = hr.high_mode ? (uint8_t)pc : CHROM_TO_WHITE[pc];
+                hr.notes[i].is_black = hr.high_mode ? IS_BLACK[pc] : 0u;
+                break;
             }
         }
-        hr.stream_idx++;
-        if (hr.stream_idx >= slen) hr.stream_idx = 0u;
+    }
+
+    for (i = 0u; i < HR_MAX_NOTES; i++) {
+        if (hr.notes[i].active) {
+            int32_t elapsed = (int32_t)(now - hr.notes[i].hit_frame);
+            hr.notes[i].y = (int16_t)(HR_HIT_Y + elapsed * (HR_HIT_Y - HR_SPAWN_Y) / (int32_t)HR_TRAVEL_FRAMES);
+        }
     }
 }
 
@@ -98,7 +126,7 @@ static void hr_draw_frame(void)
     int32_t lw = hr.high_mode ? 19 : 32;
     int32_t x0 = hr.high_mode ? 6 : 8;
     uint32_t i;
-    char hud1[14] = "SCR 0000";
+    char hud1[14] = "SCR 00000";
     char hud2[12] = "CMB x000";
 
     /* Top half: HUD + falling notes */
@@ -115,7 +143,7 @@ static void hr_draw_frame(void)
         if (hr.notes[i].is_black) cv_rect(nx + 2, ny + 2, lw - 7, 6, C_BLACK);
     }
 
-    fmt_num(hud1 + 4, hr.score, 4u);
+    fmt_num(hud1 + 4, hr.score, 5u);
     fmt_num(hud2 + 5, hr.combo, 3u);
     cv_rect(0, 0, 240, 22, C_BLACK);
     cv_text(6, 3, &FONT_S, hud1, C_WHITE);
@@ -160,48 +188,57 @@ static void hr_draw_frame(void)
     cv_blit(0, 120);
 }
 
-static void hr_start(void)
+/* Both the chart and audio engine consume this same immutable track. */
+static void hr_start_track(const bgm_track_t *track)
 {
     uint32_t i;
     hr.score = 0u; hr.combo = 0u; hr.hits = 0u; hr.misses = 0u;
     hr.judge = 0u; hr.judge_t = 0u;
-    hr.stream_idx = 0u; hr.acc_dt_ms = 0u;
-    hr.last_ms = fm1_ms; hr.last_spawn_ms = 0u;
+    hr.track = track;
+    hr.stream_idx = 0u;
+    hr.next_frame = HR_TRAVEL_FRAMES + (uint32_t)track->events[0].dt * BGM_EVENT_FRAMES;
+    hr.has_last_hit = 0u;
+    hr.last_ms = fm1_ms;
     hr.st = HR_PLAY;
     for (i = 0u; i < HR_MAX_NOTES; i++) hr.notes[i].active = 0u;
     for (i = 0u; i < 12u; i++) hr.lane_flash[i] = 0u;
 
     fm1_led_key(BTN_PLAY, 1);
-    bgm_set((uint8_t)(2u + hr.song_idx));
+    bgm_start((uint8_t)(2u + hr.song_idx), track, HR_TRAVEL_FRAMES);
+    hr_update_notes(0u);
     hr_draw_frame();
 }
 
-static void hr_hit_lane(uint8_t lane)
+static void hr_start(void)
+{
+    hr_start_track(&BGM_TRACKS[hr.song_idx]);
+}
+
+static void hr_hit_lane(uint8_t lane, uint32_t now)
 {
     uint32_t i;
-    int32_t best_d = 999;
+    int32_t best_d = (int32_t)HR_GOOD_FRAMES + 1;
     int32_t best_i = -1;
     hr.lane_flash[lane] = 4u;
 
     for (i = 0u; i < HR_MAX_NOTES; i++) {
         int32_t d;
         if (!hr.notes[i].active || hr.notes[i].lane != lane) continue;
-        d = hr.notes[i].y - HR_HIT_Y;
+        d = (int32_t)(now - hr.notes[i].hit_frame);
         if (d < 0) d = -d;
         if (d < best_d) { best_d = d; best_i = (int32_t)i; }
     }
 
-    if (best_i >= 0 && best_d <= 30) {
+    if (best_i >= 0) {
+        uint32_t points;
         hr.notes[best_i].active = 0u;
         hr.hits++;
         hr.combo++;
-        hr.judge = (best_d <= 14) ? 1u : 2u;
+        hr.judge = (best_d <= (int32_t)HR_PERFECT_FRAMES) ? 1u : 2u;
         hr.judge_t = 12u;
-        hr.score = (uint16_t)(hr.score + (hr.judge == 1u ? 20u : 10u) + (hr.combo > 30u ? 30u : hr.combo));
-        if (hr.score > save_data.hi[GID_HERO]) {
-            save_data.hi[GID_HERO] = hr.score;
-            scores_dirty = 1u;
-        }
+        points = (uint32_t)hr.score + (hr.judge == 1u ? 20u : 10u) + (hr.combo > 30u ? 30u : hr.combo);
+        hr.score = (uint16_t)(points > 65535u ? 65535u : points);
+        arcade_record_hi(GID_HERO, hr.score);
     } else {
         hr.combo = 0u;
         hr.judge = 3u;
@@ -245,50 +282,40 @@ static int hero_tick(const arcade_input_t *in)
 
     if (down_btns & (1u << BTN_PLAY)) {
         if (hr.st == HR_PLAY) {
+            bgm_set_paused(1u);
+            hr_update_notes(bgm_clock());
             hr.st = HR_PAUSE;
-            bgm_set(0u);
             fm1_led_key(BTN_PLAY, 0);
+            hr_draw_frame();
             draw_text_box(50, 104, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
-        } else {
+        } else if (hr.st == HR_PAUSE) {
             hr.st = HR_PLAY;
-            bgm_set((uint8_t)(2u + hr.song_idx));
-            fm1_led_key(BTN_PLAY, 1);
             hr.last_ms = fm1_ms;
+            fm1_led_key(BTN_PLAY, 1);
+            hr_draw_frame();
+            bgm_set_paused(0u);
         }
+        return 0;
     }
     if (hr.st != HR_PLAY) return 0;
 
-    /* Check pressed piano keys (key 0 = F3 -> MIDI 53) */
-    for (i = 0u; i < 27u; i++) {
-        if (down_keys >> i & 1u) {
-            uint32_t pc = (53u + i) % 12u;
-            uint8_t lane = hr.high_mode ? (uint8_t)pc : CHROM_TO_WHITE[pc];
-            hr_hit_lane(lane);
-        }
-    }
-
-    if ((uint32_t)(fm1_ms - hr.last_ms) >= 25u) {
-        uint32_t dt = fm1_ms - hr.last_ms;
-        if (dt > 60u) dt = 60u;
-        hr.last_ms = fm1_ms;
-
-        hr_spawn_from_midi(dt);
-
-        for (i = 0u; i < 12u; i++) if (hr.lane_flash[i]) hr.lane_flash[i]--;
-        if (hr.judge_t) hr.judge_t--;
-
-        for (i = 0u; i < HR_MAX_NOTES; i++) {
-            if (!hr.notes[i].active) continue;
-            hr.notes[i].y += HR_FALL_SPEED;
-            if (hr.notes[i].y > HR_HIT_Y + 28) {
-                hr.notes[i].active = 0u;
-                hr.misses++;
-                hr.combo = 0u;
-                hr.judge = 3u;
-                hr.judge_t = 10u;
+    if (down_keys || (uint32_t)(fm1_ms - hr.last_ms) >= 25u) {
+        uint32_t now = bgm_clock();
+        hr_update_notes(now);
+        /* Check pressed piano keys (key 0 = F3 -> MIDI 53). */
+        for (i = 0u; i < 27u; i++) {
+            if (down_keys >> i & 1u) {
+                uint32_t pc = (53u + i) % 12u;
+                uint8_t lane = hr.high_mode ? (uint8_t)pc : CHROM_TO_WHITE[pc];
+                hr_hit_lane(lane, now);
             }
         }
-        hr_draw_frame();
+        if ((uint32_t)(fm1_ms - hr.last_ms) >= 25u) {
+            hr.last_ms = fm1_ms;
+            for (i = 0u; i < 12u; i++) if (hr.lane_flash[i]) hr.lane_flash[i]--;
+            if (hr.judge_t) hr.judge_t--;
+            hr_draw_frame();
+        }
     }
     return 0;
 }
