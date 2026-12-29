@@ -100,6 +100,14 @@ static volatile struct {
     uint32_t frames;
 } fm1_in;
 static uint8_t fm1_led[FM1_NCOL];
+/* Optional quarter-duty active LEDs. The scan clock and glow landmarks are
+ * unchanged: skipped frames only suppress the active layer. */
+static volatile uint8_t fm1_led_dim_mode;
+static void fm1_led_set_dim(uint8_t dim) { fm1_led_dim_mode = dim != 0u; }
+static uint32_t fm1__active_leds(uint32_t col, uint32_t frame)
+{
+    return !fm1_led_dim_mode || (frame & 3u) == 0u ? fm1_led[col] : 0u;
+}
 #ifndef FM1_GLOW_NS
 #define FM1_GLOW_NS 4000u        /* the glow pulse a frame (ns); a lit LED ~95 us: ~1/24 the brightness */
 #endif
@@ -291,7 +299,8 @@ static void fm1_input_tick(void)
 {
     uint32_t p = fm1__tick_col, n = p + 1u == FM1_NCOL ? 0u : p + 1u, i;
     uint32_t w = 0xFFFFu ^ (1u << n) ^ (n < 2u ? 1u << (11u + n) : 0u);
-    uint32_t lit = fm1_led[p], a = fm1_led_dim[p] & ~lit, b = fm1_led_bg[p] & ~lit & ~a;
+    uint32_t active = fm1_led[p], lit = fm1__active_leds(p, fm1_in.frames);
+    uint32_t a = fm1_led_dim[p] & ~active, b = fm1_led_bg[p] & ~active & ~a;
     uint32_t ta = a ? FM1__NS_T(FM1_GLOW_NS) : 0u, tb = b ? FM1__NS_T(fm1_led_bg_ns) : 0u;
     uint32_t tmax = ta > tb ? ta : tb;
     fm1__led_lines(0);
@@ -313,7 +322,7 @@ static void fm1_input_tick(void)
     } else {
         fm1__sr_word(w);
     }
-    fm1__led_lines(fm1_led[n]);
+    fm1__led_lines(fm1__active_leds(n, fm1_in.frames + (n == 0u)));
     fm1__tick_col = (uint8_t)n;
     fm1__keys(p);                                  /* its keys now: no wait for the frame's end */
     if (n == 0u)

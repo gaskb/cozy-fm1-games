@@ -354,6 +354,7 @@ static void app_audio(int32_t *out, uint32_t n)
     uint32_t preroll = 0u;
     uint32_t seq = sfx_seq;
     uint32_t gen = bgm_gen;
+    int32_t music_gain = prefs_music_gain, sfx_gain = prefs_sfx_gain;
 
     if (gen != bgm_seen_gen) {
         reset_bgm_state();
@@ -386,7 +387,7 @@ static void app_audio(int32_t *out, uint32_t n)
     }
 
     for (i = 0u; i < n; i++) {
-        int32_t mix_l = 0, mix_r = 0;
+        int32_t mix_l = 0, mix_r = 0, effect = 0;
         int32_t nz_raw;
         /* Shared LFSR noise for explosion SFX */
         lfsr = (lfsr >> 1) ^ (-(lfsr & 1u) & 0xB400u);
@@ -425,8 +426,7 @@ static void app_audio(int32_t *out, uint32_t n)
                 if (sfx_noise_cur == 1u) s_out = (s_out >> 1) + (nz_raw >> 1);
             }
             s_out = (s_out * sfx_amp) >> 15;
-            mix_l += s_out;
-            mix_r += s_out;
+            effect = (s_out * sfx_gain) >> 8;
         }
 
         /* 2. BGM channel */
@@ -592,6 +592,11 @@ static void app_audio(int32_t *out, uint32_t n)
                 }
             }
         }
+
+        /* Keep music and effects independent up to the shared delay. Muting
+         * music changes the mix, not the sequencer clock (Synth Hero). */
+        mix_l = ((mix_l * music_gain) >> 8) + effect;
+        mix_r = ((mix_r * music_gain) >> 8) + effect;
 
         /* 4. Stereo arcade delay (36ms L / 46ms R cross-fed at ~18%) */
         {

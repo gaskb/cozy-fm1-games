@@ -15,6 +15,7 @@ static void app_idle(void);
 #include "platform.c"
 
 #include "arcade_common.h"
+#include "arcade_prefs.h"
 #include "arcade_audio.h"
 #include "game_snake.h"
 #include "game_tetris.h"
@@ -32,6 +33,7 @@ static void app_idle(void);
 #include "game_gorillas.h"
 #include "game_simon.h"
 #include "game_2048.h"
+#include "arcade_settings_ui.h"
 
 static void app_idle(void)
 {
@@ -109,6 +111,7 @@ static const game_desc_t GAMES[] = {
 
 static int8_t  active_game = -1; /* -1 = menu, 0..NUM_GAMES-1 = index in GAMES[] */
 static uint8_t menu_cat = CAT_ALL;
+static uint8_t settings_active;
 static uint8_t menu_sel[NUM_CATS] = {0u, 0u, 0u, 0u, 0u};
 static uint8_t menu_top[NUM_CATS] = {0u, 0u, 0u, 0u, 0u};
 
@@ -135,6 +138,35 @@ static void fmt_hi_label(char *dst, uint16_t hi)
         dst[2] = ' ';
         fmt_num(dst + 3, hi, 4u);
     }
+}
+
+static uint8_t arcade_save_status(void)
+{
+    uint8_t status = prefs_save_status();
+    if (scores_dirty && scores_save_attempts >= SCORE_SAVE_MAX_ATTEMPTS && !scores_flush_req) return 2u;
+    if (status == 0u && scores_flush_req) return 1u;
+    return status;
+}
+
+static void draw_menu_footer(int32_t y)
+{
+    uint16_t bg = RGB(12, 15, 22), fg = RGB(150, 168, 192);
+    const char *first = "K1:PICK K2:TAB PLAY:GO";
+    uint8_t status = arcade_save_status();
+    const char *second = status == 2u ? "EDIT:SETTINGS SAVE ERROR" :
+                         status == 1u ? "EDIT:SETTINGS SAVING" : "EDIT:SETTINGS ARP:RANDOM";
+    cv_rect(0, y, 240, 1, RGB(34, 42, 60));
+    cv_rect(0, y + 1, 240, 30, bg);
+    cv_text_bg((240 - text_w(&FONT_S, first)) / 2, y + 1, &FONT_S, first, fg, bg);
+    cv_text_bg((240 - text_w(&FONT_S, second)) / 2, y + 15, &FONT_S, second, fg, bg);
+}
+
+static void refresh_menu_footer(void)
+{
+    cv_begin(240, 31, RGB(12, 15, 22));
+    draw_menu_footer(0);
+    cv_blit(0, 209u);
+    lcd_sync();
 }
 
 static void draw_menu(void)
@@ -171,7 +203,7 @@ static void draw_menu(void)
     arcade_set_leds(
         (1u << BTN_OCT_DOWN) | (1u << BTN_OCT_UP) |
         (1u << BTN_ENV) | (1u << BTN_SEL) |
-        (1u << BTN_ARP) | (1u << BTN_REC),
+        (1u << BTN_ARP) | (1u << BTN_REC) | (1u << BTN_EDIT),
         KEY_MASK_DPAD_F
     );
 
@@ -245,14 +277,7 @@ static void draw_menu(void)
             }
         }
 
-        if (strip == 1u) {
-            /* Footer bar (y = 212..239 -> local 92..119) */
-            const char *hint = "OCT/K2:TAB  K1:PICK  PLAY:GO";
-            int32_t hw = text_w(&FONT_S, hint);
-            cv_rect(0, 91, 240, 1, RGB(34, 42, 60));
-            cv_rect(0, 92, 240, 28, RGB(12, 15, 22));
-            cv_text_bg((240 - hw) / 2, 98, &FONT_S, hint, RGB(150, 168, 192), RGB(12, 15, 22));
-        }
+        if (strip == 1u) draw_menu_footer(89);
 
         cv_blit(0, (uint32_t)sy);
     }
@@ -282,14 +307,44 @@ static void arcade_poll_scores(void)
     if (scores_flush_req && arcade_audio_silent()) arcade_flush_scores();
 }
 
+/* Only the quiet arcade menu commits preference writes; editing is coalesced
+ * until HOME and category changes settle before writing to flash. */
+static void arcade_poll_prefs(void)
+{
+    if (active_game < 0 && !settings_active && arcade_audio_silent()) prefs_flush();
+}
+
+static void arcade_poll_saves(void)
+{
+    uint8_t before = arcade_save_status();
+    arcade_poll_scores();
+    arcade_poll_prefs();
+    if (active_game < 0 && !settings_active && before != arcade_save_status()) refresh_menu_footer();
+}
+
 /* Shared by the main loop and host regression tests. */
 static void arcade_dispatch_input(const arcade_input_t *in)
 {
+    if (settings_active) {
+        if (settings_tick(in)) {
+            settings_active = 0u;
+            prefs_commit();
+            menu_cat = prefs.category;
+            arcade_save_when_silent();
+            draw_menu();
+        }
+        return;
+    }
     if (active_game < 0) {
         uint8_t list[MAX_GAMES_SLOTS];
         uint32_t count = menu_build_list(menu_cat, list);
         int32_t tab_delta = 0;
 
+        if (in->down_btns & (1u << BTN_EDIT)) {
+            settings_active = 1u;
+            settings_enter();
+            return;
+        }
         if (in->enc_knob[1] > 0 || (in->down_btns & (1u << BTN_OCT_UP)) || (in->down_keys & MASK_KEY_E)) {
             tab_delta = 1;
         } else if (in->enc_knob[1] < 0 || (in->down_btns & (1u << BTN_OCT_DOWN)) || (in->down_keys & MASK_KEY_C)) {
@@ -298,6 +353,7 @@ static void arcade_dispatch_input(const arcade_input_t *in)
 
         if (tab_delta != 0) {
             menu_cat = (uint8_t)((menu_cat + (tab_delta > 0 ? 1u : (NUM_CATS - 1u))) % NUM_CATS);
+            prefs_set_category(menu_cat);
             sfx_turn();
             draw_menu();
             return;
@@ -327,9 +383,9 @@ static void arcade_dispatch_input(const arcade_input_t *in)
         return;
     }
 
-    if (GAMES[active_game].tick(in)) {
-        return_to_menu();
-    }
+    arcade_input_t game_input = *in;
+    game_input.turn = prefs_game_turn(in);
+    if (GAMES[active_game].tick(&game_input)) return_to_menu();
 }
 
 static void app_main(void)
@@ -337,6 +393,8 @@ static void app_main(void)
     uint32_t prev_keys = 0u;
 
     arcade_load_scores();
+    prefs_load();
+    menu_cat = prefs.category;
 
     active_game = -1;
     draw_menu();
@@ -363,7 +421,7 @@ static void app_main(void)
 
 
         /* Process deferred flash writes before dispatching new input. */
-        arcade_poll_scores();
+        arcade_poll_saves();
 
         arcade_dispatch_input(&in);
     }

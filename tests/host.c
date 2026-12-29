@@ -77,6 +77,10 @@ static uint64_t host_leds;                      /* bit id: LED id lit (0..13 but
 static void fm1_irq_off(void) {}                 /* (the host's audio runs between the main loop's passes) */
 static void fm1_irq_on(void) {}
 static void fm1_led_key(uint32_t id, int on) { if (on) host_leds |= (uint64_t)1 << id; else host_leds &= ~((uint64_t)1 << id); }
+#if !BOARD_SMK37
+static uint8_t host_led_dim_mode;
+static void fm1_led_set_dim(uint8_t dim) { host_led_dim_mode = dim != 0u; }
+#endif
 static uint64_t host_glow;                      /* the dim layer (not in the film log) */
 static void fm1_led_key_glow(uint32_t id, int on) { if (on) host_glow |= (uint64_t)1 << id; else host_glow &= ~((uint64_t)1 << id); }
 
@@ -139,7 +143,22 @@ static int settings_save(const void *p, uint32_t n)
     return host_save(host_set, SECTOR_MAX, p, n, "settings", 0);
 }
 static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_load(host_blob[i], SECTOR_MAX, p, n) : -1; }
-static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i) : -1; }
+#ifdef ARCADE_PREFS_TEST
+static uint32_t host_blob_attempts, host_blob_failures;
+#endif
+static int blob_save(uint32_t i, const void *p, uint32_t n)
+{
+    if (i >= NBLOB) return -1;
+#ifdef ARCADE_PREFS_TEST
+    host_blob_attempts++;
+    if (host_blob_failures) {
+        --host_blob_failures;
+        host_blob[i][0] = 0; /* emulate failure after erasing this blob */
+        return -1;
+    }
+#endif
+    return host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i);
+}
 static int slot_load(uint32_t i, void *p, uint32_t n) { return i < NSLOT ? host_load(host_slot[i], SLOT_MAX, p, n) : -1; }
 static int slot_save(uint32_t i, const void *p, uint32_t n) { return i < NSLOT ? host_save(host_slot[i], SLOT_MAX, p, n, "slot", i) : -1; }
 
