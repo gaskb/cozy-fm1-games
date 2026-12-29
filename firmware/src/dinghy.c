@@ -151,10 +151,16 @@ static uint8_t arcade_save_status(void)
 static void draw_menu_footer(int32_t y)
 {
     uint16_t bg = RGB(12, 15, 22), fg = RGB(150, 168, 192);
-    const char *first = "K1:PICK K2:TAB PLAY:GO";
     uint8_t status = arcade_save_status();
+#if BOARD_SMK37
+    const char *first = "K5:PICK K6:TAB PLAY:GO";
+    const char *second = status == 2u ? "PARA:SETTINGS SAVE ERROR" :
+                         status == 1u ? "PARA:SETTINGS SAVING" : "PARA:SETTINGS ARP:RANDOM";
+#else
+    const char *first = "K1:PICK K2:TAB PLAY:GO";
     const char *second = status == 2u ? "EDIT:SETTINGS SAVE ERROR" :
                          status == 1u ? "EDIT:SETTINGS SAVING" : "EDIT:SETTINGS ARP:RANDOM";
+#endif
     cv_rect(0, y, 240, 1, RGB(34, 42, 60));
     cv_rect(0, y + 1, 240, 30, bg);
     cv_text_bg((240 - text_w(&FONT_S, first)) / 2, y + 1, &FONT_S, first, fg, bg);

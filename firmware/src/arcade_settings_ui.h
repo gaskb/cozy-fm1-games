@@ -72,8 +72,13 @@ static void settings_draw(void)
                 cv_rect(128, 10, 90, 34, yes_bg);
                 cv_text_bg(67 - text_w(&FONT_S, "NO") / 2, 19, &FONT_S, "NO", settings_yes ? C_WHITE : bg, no_bg);
                 cv_text_bg(173 - text_w(&FONT_S, "YES") / 2, 19, &FONT_S, "YES", settings_yes ? bg : C_WHITE, yes_bg);
+#if BOARD_SMK37
+                settings_center(67, "K6/OCT:CHOOSE", RGB(160, 180, 205), bg);
+                settings_center(86, "PLAY:OK PATCH:CANCEL", C_WHITE, bg);
+#else
                 settings_center(67, "K2/OCT:CHOOSE", RGB(160, 180, 205), bg);
                 settings_center(86, "PLAY:OK HOME:CANCEL", C_WHITE, bg);
+#endif
             }
         } else {
             for (r = 0u; r < SET_ROWS; r++) {
@@ -89,8 +94,13 @@ static void settings_draw(void)
                 cv_text_bg(226 - text_w(&FONT_S, value), y + 2, &FONT_S, value, accent, row_bg);
             }
             if (strip == 1u) {
+#if BOARD_SMK37
+                settings_center(88, settings_notice ? settings_notice : "K2/K5:PICK K6:CHANGE", RGB(160, 180, 205), bg);
+                settings_center(104, "PLAY:OK PATCH:SAVE", C_WHITE, bg);
+#else
                 settings_center(88, settings_notice ? settings_notice : "K1:PICK K2:CHANGE", RGB(160, 180, 205), bg);
                 settings_center(104, "PLAY:OK HOME:SAVE", C_WHITE, bg);
+#endif
             }
         }
         cv_blit(0, (uint32_t)sy);
