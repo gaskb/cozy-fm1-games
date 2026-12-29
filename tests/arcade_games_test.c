@@ -139,6 +139,24 @@ static void test_snake(void)
     assert(snk.st == SNK_OVER);
     press(BTN_PLAY, 0u);
     assert(snk.st == SNK_PLAY && snk.score == 0u && snk.len == 3u);
+    /* The only remaining cell is immediately ahead of the head. */
+    snk.len = SNK_MAX - 1u; snk.score = SNK_MAX - 4u;
+    snk.x[0] = 0u; snk.y[0] = 0u; snk.dir = SNK_RIGHT; snk.qn = 0u;
+    for (uint32_t i = 1u; i < snk.len; i++) {
+        uint32_t cell = i + 1u;
+        snk.x[i] = (uint8_t)(cell % SNK_W);
+        snk.y[i] = (uint8_t)(cell / SNK_W);
+    }
+    for (uint32_t i = 0u; i < 10u; i++) {
+        assert(snk_spawn_food() && snk.fx == 1u && snk.fy == 0u);
+    }
+    snk_step();
+    assert(snk.st == SNK_WON && snk.len == SNK_MAX && snk.score == SNK_MAX - 3u);
+    assert(!snk_spawn_food() && save_data.hi[GID_SNAKE] == snk.score && scores_flush_req);
+    press(BTN_PLAY, 0u);
+    assert(snk.st == SNK_PLAY && snk.len == 3u && snk.score == 0u);
+    press(BTN_HOME, 0u);
+    assert(active_game < 0);
 }
 
 static void test_tetris(void)

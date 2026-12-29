@@ -22,7 +22,7 @@
 #define SNK_DIM    RGB(130, 150, 135)
 
 enum { SNK_RIGHT = 0, SNK_DOWN = 1, SNK_LEFT = 2, SNK_UP = 3 };
-enum { SNK_TITLE = 0, SNK_PLAY = 1, SNK_PAUSE = 2, SNK_OVER = 3 };
+enum { SNK_TITLE = 0, SNK_PLAY = 1, SNK_PAUSE = 2, SNK_OVER = 3, SNK_WON = 4 };
 
 static struct {
     uint8_t x[SNK_MAX], y[SNK_MAX];
@@ -76,19 +76,24 @@ static void snk_frame(void)
     lcd_fill(SNK_BX, SNK_BY, (int32_t)(SNK_W * 12u), (int32_t)(SNK_H * 12u), SNK_BG);
 }
 
-static void snk_spawn_food(void)
+/* Select uniformly among free cells. Full boards have no food and terminate. */
+static int snk_spawn_food(void)
 {
-    uint32_t tries = 0u;
-    for (;;) {
-        uint8_t fx = (uint8_t)(arcade_rand() % SNK_W);
-        uint8_t fy = (uint8_t)(arcade_rand() % SNK_H);
-        uint16_t i;
-        uint8_t hit = 0u;
-        for (i = 0u; i < snk.len; i++) {
-            if (snk.x[i] == fx && snk.y[i] == fy) { hit = 1u; break; }
+    uint8_t occupied[SNK_MAX] = {0};
+    uint32_t i, pick;
+    if (snk.len >= SNK_MAX) return 0;
+    for (i = 0u; i < snk.len; i++) occupied[(uint32_t)snk.y[i] * SNK_W + snk.x[i]] = 1u;
+    pick = arcade_rand() % (SNK_MAX - snk.len);
+    for (i = 0u; i < SNK_MAX; i++) {
+        if (occupied[i]) continue;
+        if (pick == 0u) {
+            snk.fx = (uint8_t)(i % SNK_W);
+            snk.fy = (uint8_t)(i / SNK_W);
+            return 1;
         }
-        if (!hit || ++tries > 500u) { snk.fx = fx; snk.fy = fy; break; }
+        pick--;
     }
+    return 0;
 }
 
 static void snk_draw_all(void)
@@ -124,14 +129,15 @@ static void snk_start(void)
     sfx_start();
 }
 
-static void snk_gameover(void)
+static void snk_finish(uint8_t won)
 {
-    snk.st = SNK_OVER;
+    snk.st = won ? SNK_WON : SNK_OVER;
     fm1_led_key(BTN_PLAY, 0);
-    sfx_gameover();
+    if (won) sfx_check();
+    else sfx_gameover();
     arcade_save_when_silent();
     lcd_fill(20, 74, 200, 108, C_BLACK);
-    draw_text_box(24, 82, 192, &FONT_L, "GAME OVER", SNK_RED, 1);
+    draw_text_box(24, 82, 192, &FONT_L, won ? "BOARD FULL!" : "GAME OVER", won ? SNK_GOLD : SNK_RED, 1);
     if (snk.new_hi) {
         draw_text_box(24, 124, 192, &FONT_S, "NEW HIGH SCORE!", SNK_GOLD, 1);
     } else {
@@ -159,11 +165,11 @@ static void snk_step(void)
     else if (snk.dir == SNK_DOWN) ny++;
     else ny--;
 
-    if (nx < 0 || nx >= (int32_t)SNK_W || ny < 0 || ny >= (int32_t)SNK_H) { snk_gameover(); return; }
+    if (nx < 0 || nx >= (int32_t)SNK_W || ny < 0 || ny >= (int32_t)SNK_H) { snk_finish(0u); return; }
     ate = ((uint8_t)nx == snk.fx && (uint8_t)ny == snk.fy) ? 1u : 0u;
     chk = ate ? snk.len : (snk.len - 1u);
     for (i = 0u; i < chk; i++) {
-        if (snk.x[i] == (uint8_t)nx && snk.y[i] == (uint8_t)ny) { snk_gameover(); return; }
+        if (snk.x[i] == (uint8_t)nx && snk.y[i] == (uint8_t)ny) { snk_finish(0u); return; }
     }
     if (ate && snk.len < SNK_MAX) snk.len++;
     for (i = snk.len - 1u; i > 0u; i--) { snk.x[i] = snk.x[i - 1u]; snk.y[i] = snk.y[i - 1u]; }
@@ -181,7 +187,7 @@ static void snk_step(void)
             scores_dirty = 1u;
         }
         snk_draw_hud();
-        snk_spawn_food();
+        if (!snk_spawn_food()) { snk_finish(1u); return; }
         snk_food();
         sfx_eat();
     }
@@ -208,7 +214,7 @@ static int snake_tick(const arcade_input_t *in)
     uint32_t dec, iv;
     if (down_btns & (1u << BTN_HOME)) { fm1_led_key(BTN_PLAY, 0); return 1; }
 
-    if (snk.st == SNK_TITLE || snk.st == SNK_OVER) {
+    if (snk.st == SNK_TITLE || snk.st == SNK_OVER || snk.st == SNK_WON) {
         if ((down_btns & (1u << BTN_PLAY)) || down_keys) snk_start();
         return 0;
     }
