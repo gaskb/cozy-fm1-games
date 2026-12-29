@@ -182,6 +182,19 @@ static void test_outrun(void)
     assert(orun.score >= 600u && save_data.hi[GID_OUTRUN] == orun.score);
     dispatch((arcade_input_t){.held_keys = MASK_KEY_D}, 30u);
     assert(orun.speed == 270);
+    uint32_t generation = bgm_gen;
+    press(BTN_PLAY, 0u);
+    assert(orun.st == OR_PAUSE && bgm_paused);
+    press(BTN_PLAY, 0u);
+    assert(orun.st == OR_PLAY && !bgm_paused && bgm_gen == generation);
+    press(BTN_PLAY, 0u); press(BTN_FX, 0u);
+    assert(orun.bgm_mode == 3u && bgm_enabled == 2u && bgm_paused);
+    press(BTN_PLAY, 0u);
+    assert(orun.st == OR_PLAY && bgm_enabled == 3u && !bgm_paused);
+    press(BTN_PLAY, 0u); press(BTN_FX, 0u); press(BTN_FX, 0u);
+    assert(orun.bgm_mode == 0u && bgm_enabled == 3u);
+    press(BTN_PLAY, 0u);
+    assert(orun.st == OR_PLAY && bgm_enabled == 0u && !bgm_paused);
 }
 
 static void test_hero(void)

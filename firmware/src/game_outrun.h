@@ -432,7 +432,9 @@ static int outrun_tick(const arcade_input_t *in)
             draw_text_box(50, 104, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
         } else {
             orun.st = OR_PLAY;
-            bgm_set_paused(0u);
+            /* A new radio choice starts on resume; an unchanged choice keeps its clock. */
+            if (bgm_enabled != orun.bgm_mode) bgm_set(orun.bgm_mode);
+            else bgm_set_paused(0u);
             fm1_led_key(BTN_PLAY, 1);
             orun.last_frame_ms = fm1_ms;
             orun.last_sec_ms = fm1_ms;
