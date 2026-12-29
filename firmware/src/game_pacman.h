@@ -158,6 +158,12 @@ static void pac_move_ent(int8_t *x, int8_t *y, uint8_t d)
     }
 }
 
+static void pac_award(uint16_t points)
+{
+    pac.score = (uint16_t)(pac.score + points);
+    arcade_record_hi(GID_PACMAN, pac.score);
+}
+
 static void pac_die(void)
 {
     sfx_crash();
@@ -248,19 +254,18 @@ static int pacman_tick(const arcade_input_t *in)
         if (pac.maze[pac.py][pac.px] == 2u) {
             pac.maze[pac.py][pac.px] = 0u;
             pac.dots_left--;
-            pac.score += 1u;
+            pac_award(1u);
             sfx_blip(72u + (pac.anim & 1u) * 4u, 15u);
         } else if (pac.maze[pac.py][pac.px] == 3u) {
             pac.maze[pac.py][pac.px] = 0u;
             pac.dots_left--;
-            pac.score += 10u;
+            pac_award(10u);
             pac.fright_t = 40u;
             sfx_eat();
         }
-        if (pac.score > save_data.hi[GID_PACMAN]) { save_data.hi[GID_PACMAN] = pac.score; scores_dirty = 1u; }
 
         if (pac.dots_left == 0u) {
-            pac.score += 100u;
+            pac_award(100u);
             pac_init_maze();
             pac_reset_positions();
             sfx_line();
@@ -272,7 +277,7 @@ static int pacman_tick(const arcade_input_t *in)
             uint8_t rev = (uint8_t)((pac.g[i].dir + 2u) & 3u);
             if (pac.g[i].x == pac.px && pac.g[i].y == pac.py) {
                 if (pac.fright_t) {
-                    pac.score += 25u;
+                    pac_award(25u);
                     pac.g[i].x = 9; pac.g[i].y = 9;
                     sfx_eat();
                 } else { pac_die(); if (pac.st != PAC_PLAY) return 0; }
@@ -288,7 +293,7 @@ static int pacman_tick(const arcade_input_t *in)
 
             if (pac.g[i].x == pac.px && pac.g[i].y == pac.py) {
                 if (pac.fright_t) {
-                    pac.score += 25u;
+                    pac_award(25u);
                     pac.g[i].x = 9; pac.g[i].y = 9;
                     sfx_eat();
                 } else { pac_die(); if (pac.st != PAC_PLAY) return 0; }

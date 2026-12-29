@@ -248,6 +248,28 @@ static void test_pacman(void)
     assert(pac.px == PAC_W - 1u && pac.py == 9);
     assert(pac.maze[9][PAC_W - 1u] == 0u && pac.dots_left == dots - 1u);
     assert(pac.fright_t == 40u && pac.score == 10u && save_data.hi[GID_PACMAN] == 10u);
+    pac.px = 0; pac.py = 9; pac.dir = pac.next_dir = 2u;
+    pac.maze[9][PAC_W - 1u] = 2u;
+    pac.dots_left = 1u;
+    key(MASK_KEY_C, 145u);
+    assert(pac.score == 111u && save_data.hi[GID_PACMAN] == 111u);
+    pac.px = 0; pac.py = 9; pac.dir = pac.next_dir = 2u;
+    pac.maze[9][PAC_W - 1u] = 0u;
+    pac.fright_t = 40u;
+    pac.g[0].x = PAC_W - 1u; pac.g[0].y = 9;
+    key(MASK_KEY_C, 145u);
+    assert(pac.score == 136u && save_data.hi[GID_PACMAN] == 136u);
+    press(BTN_HOME, 0u);
+    assert(active_game < 0 && scores_flush_req && save_data.hi[GID_PACMAN] == 136u);
+    /* Drive the same deferred-save path used by the main loop, with SFX only. */
+    for (uint32_t i = 0u; i < 250u; i++) {
+        int32_t audio[HALF_FRAMES * 2u] = {0};
+        app_audio(audio, HALF_FRAMES);
+        fm1_ms += 6u;
+        arcade_poll_scores();
+    }
+    arcade_save_t saved;
+    assert(settings_load(&saved, sizeof saved) == 0 && saved.hi[GID_PACMAN] == 136u);
 }
 
 static void test_dino(void)
