@@ -49,10 +49,10 @@ static void gal_init_wave(void)
 static void gal_draw(void)
 {
     uint32_t strip, r, c, i;
-    char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
-    fmt_num(h1 + 4, gal.score, 4u);
+    char h1[12] = "SCR 00000", h2[14] = "L3  HI 00000";
+    fmt_num(h1 + 4, gal.score, ARCADE_SCORE_DIGITS);
     h2[1] = (char)('0' + (gal.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi[GID_GALAGA] > 9999u ? 9999u : save_data.hi[GID_GALAGA], 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_GALAGA], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -68,7 +68,7 @@ static void gal_draw(void)
         if (strip == 0u) {
             cv_rect(0, 0, 240, 22, C_BLACK);
             cv_text(6, 3, &FONT_S, h1, RGB(120, 220, 255));
-            cv_text(132, 3, &FONT_S, h2, RGB(255, 215, 70));
+            cv_text(234 - text_w(&FONT_S, h2), 3, &FONT_S, h2, RGB(255, 215, 70));
         }
 
         /* Aliens */
@@ -236,8 +236,8 @@ static int galaga_tick(const arcade_input_t *in)
                         gal.alien[r][c].alive = 0u;
                         gal.shot[i].active = 0u;
                         gal.alive_cnt--;
-                        gal.score = (uint16_t)(gal.score + (4u - r) * 10u);
-                        if (gal.score > save_data.hi[GID_GALAGA]) { save_data.hi[GID_GALAGA] = gal.score; scores_dirty = 1u; }
+                        gal.score = arcade_score_add(gal.score, (4u - r) * 10u);
+                        arcade_record_hi(GID_GALAGA, gal.score);
                         sfx_brick();
                         if (gal.alive_cnt == 0u) {
                             gal.wave++;

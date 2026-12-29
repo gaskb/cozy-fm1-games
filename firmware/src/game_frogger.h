@@ -58,10 +58,10 @@ static void frg_reset_frog(void)
 static void frg_draw(void)
 {
     uint32_t r, strip;
-    char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
-    fmt_num(h1 + 4, frg.score, 4u);
+    char h1[12] = "SCR 00000", h2[14] = "L3  HI 00000";
+    fmt_num(h1 + 4, frg.score, ARCADE_SCORE_DIGITS);
     h2[1] = (char)('0' + (frg.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi[GID_FROGGER] > 9999u ? 9999u : save_data.hi[GID_FROGGER], 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_FROGGER], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -69,7 +69,7 @@ static void frg_draw(void)
 
         if (strip == 0u) {
             cv_text(6, 4, &FONT_S, h1, RGB(120, 255, 140));
-            cv_text(132, 4, &FONT_S, h2, RGB(255, 215, 70));
+            cv_text(234 - text_w(&FONT_S, h2), 4, &FONT_S, h2, RGB(255, 215, 70));
         }
 
         for (r = 0u; r < FR_ROWS; r++) {
@@ -109,6 +109,12 @@ static void frg_draw(void)
         }
         cv_blit(0, y_off);
     }
+}
+
+static void frg_award(uint16_t points)
+{
+    frg.score = arcade_score_add(frg.score, points);
+    if (arcade_record_hi(GID_FROGGER, frg.score)) frg.new_hi = 1u;
 }
 
 static void frg_die(void)
@@ -182,7 +188,7 @@ static int frogger_tick(const arcade_input_t *in)
     if ((down_keys & MASK_KEY_C) || (down_btns & (1u << BTN_OCT_DOWN))) { frg.fx -= 16; sfx_turn(); }
     if ((down_keys & MASK_KEY_E) || (down_btns & (1u << BTN_OCT_UP)))   { frg.fx += 16; sfx_turn(); }
     if ((down_keys & MASK_KEY_UP) || (down_btns & (1u << BTN_ENV)))     {
-        if (frg.fy > 0) { frg.fy--; frg.score += 1u; sfx_turn(); }
+        if (frg.fy > 0) { frg.fy--; frg_award(1u); sfx_turn(); }
     }
     if ((down_keys & MASK_KEY_D) || (down_btns & (1u << BTN_SEL))) {
         if (frg.fy < 12) { frg.fy++; sfx_turn(); }
@@ -206,12 +212,12 @@ static int frogger_tick(const arcade_input_t *in)
             if (g < 5u && !frg.goals[g]) {
                 uint32_t k, done = 1u;
                 frg.goals[g] = 1u;
-                frg.score += 50u;
+                frg_award(50u);
                 sfx_check();
                 for (k = 0u; k < 5u; k++) if (!frg.goals[k]) done = 0u;
                 if (done) {
                     frg.level++;
-                    frg.score += 100u;
+                    frg_award(100u);
                     for (k = 0u; k < 5u; k++) frg.goals[k] = 0u;
                     frg_init_lanes();
                     sfx_line();
@@ -236,11 +242,6 @@ static int frogger_tick(const arcade_input_t *in)
             if (hit) frg_die();
         }
 
-        if (frg.score > save_data.hi[GID_FROGGER]) {
-            save_data.hi[GID_FROGGER] = frg.score;
-            frg.new_hi = 1u;
-            scores_dirty = 1u;
-        }
         if (frg.st == FR_PLAY) frg_draw();
     }
     return 0;

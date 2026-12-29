@@ -65,7 +65,7 @@ static void hr_draw_title(void)
 
 static void hr_miss(void)
 {
-    hr.misses++;
+    hr.misses = arcade_score_add(hr.misses, 1u);
     hr.combo = 0u;
     hr.judge = 3u;
     hr.judge_t = 10u;
@@ -127,7 +127,7 @@ static void hr_draw_frame(void)
     int32_t x0 = hr.high_mode ? 6 : 8;
     uint32_t i;
     char hud1[14] = "SCR 00000";
-    char hud2[12] = "CMB x000";
+    char hud2[12] = "CMB x00000";
 
     /* Top half: HUD + falling notes */
     cv_begin(240, 120, RGB(10, 12, 22));
@@ -143,11 +143,11 @@ static void hr_draw_frame(void)
         if (hr.notes[i].is_black) cv_rect(nx + 2, ny + 2, lw - 7, 6, C_BLACK);
     }
 
-    fmt_num(hud1 + 4, hr.score, 5u);
-    fmt_num(hud2 + 5, hr.combo, 3u);
+    fmt_num(hud1 + 4, hr.score, ARCADE_SCORE_DIGITS);
+    fmt_num(hud2 + 5, hr.combo, ARCADE_SCORE_DIGITS);
     cv_rect(0, 0, 240, 22, C_BLACK);
     cv_text(6, 3, &FONT_S, hud1, C_WHITE);
-    cv_text(154, 3, &FONT_S, hud2, RGB(255, 215, 70));
+    cv_text(234 - text_w(&FONT_S, hud2), 3, &FONT_S, hud2, RGB(255, 215, 70));
 
     if (hr.judge_t > 0u) {
         const char *jt = (hr.judge == 1u) ? "PERFECT!" : (hr.judge == 2u) ? "GOOD" : "MISS";
@@ -232,12 +232,12 @@ static void hr_hit_lane(uint8_t lane, uint32_t now)
     if (best_i >= 0) {
         uint32_t points;
         hr.notes[best_i].active = 0u;
-        hr.hits++;
-        hr.combo++;
+        hr.hits = arcade_score_add(hr.hits, 1u);
+        hr.combo = arcade_score_add(hr.combo, 1u);
         hr.judge = (best_d <= (int32_t)HR_PERFECT_FRAMES) ? 1u : 2u;
         hr.judge_t = 12u;
-        points = (uint32_t)hr.score + (hr.judge == 1u ? 20u : 10u) + (hr.combo > 30u ? 30u : hr.combo);
-        hr.score = (uint16_t)(points > 65535u ? 65535u : points);
+        points = (hr.judge == 1u ? 20u : 10u) + (hr.combo > 30u ? 30u : hr.combo);
+        hr.score = arcade_score_add(hr.score, points);
         arcade_record_hi(GID_HERO, hr.score);
     } else {
         hr.combo = 0u;

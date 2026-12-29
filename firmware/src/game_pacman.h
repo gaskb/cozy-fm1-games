@@ -78,10 +78,10 @@ static void pac_init_maze(void)
 static void pac_draw(void)
 {
     uint32_t strip, r, c, i;
-    char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
-    fmt_num(h1 + 4, pac.score, 4u);
+    char h1[12] = "SCR 00000", h2[14] = "L3  HI 00000";
+    fmt_num(h1 + 4, pac.score, ARCADE_SCORE_DIGITS);
     h2[1] = (char)('0' + (pac.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi[GID_PACMAN] > 9999u ? 9999u : save_data.hi[GID_PACMAN], 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_PACMAN], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -89,7 +89,7 @@ static void pac_draw(void)
 
         if (strip == 0u) {
             cv_text(6, 4, &FONT_S, h1, RGB(255, 230, 50));
-            cv_text(132, 4, &FONT_S, h2, RGB(255, 215, 70));
+            cv_text(234 - text_w(&FONT_S, h2), 4, &FONT_S, h2, RGB(255, 215, 70));
         }
 
         for (r = 0u; r < PAC_H; r++) {
@@ -160,7 +160,7 @@ static void pac_move_ent(int8_t *x, int8_t *y, uint8_t d)
 
 static void pac_award(uint16_t points)
 {
-    pac.score = (uint16_t)(pac.score + points);
+    pac.score = arcade_score_add(pac.score, points);
     arcade_record_hi(GID_PACMAN, pac.score);
 }
 

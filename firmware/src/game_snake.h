@@ -34,9 +34,9 @@ static struct {
 
 static void snk_draw_hud(void)
 {
-    char s1[12] = "SCORE 000", s2[10] = "HI 000";
-    fmt_num(s1 + 6, snk.score, 3u);
-    fmt_num(s2 + 3, save_data.hi[GID_SNAKE], 3u);
+    char s1[12] = "SCORE 00000", s2[10] = "HI 00000";
+    fmt_num(s1 + 6, snk.score, ARCADE_SCORE_DIGITS);
+    fmt_num(s2 + 3, save_data.hi[GID_SNAKE], ARCADE_SCORE_DIGITS);
     lcd_fill(0, 0, 240, 24, C_BLACK);
     draw_text_box(6, 4, 120, &FONT_S, s1, SNK_HUD, 0);
     draw_text_box(126, 4, 108, &FONT_S, s2, SNK_GOLD, 2);
@@ -141,8 +141,8 @@ static void snk_finish(uint8_t won)
     if (snk.new_hi) {
         draw_text_box(24, 124, 192, &FONT_S, "NEW HIGH SCORE!", SNK_GOLD, 1);
     } else {
-        char buf[16] = "SCORE: 000";
-        fmt_num(buf + 7, snk.score, 3u);
+        char buf[16] = "SCORE: 00000";
+        fmt_num(buf + 7, snk.score, ARCADE_SCORE_DIGITS);
         draw_text_box(24, 124, 192, &FONT_S, buf, SNK_HUD, 1);
     }
     draw_text_box(24, 154, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
@@ -180,12 +180,8 @@ static void snk_step(void)
     snk_head(snk.x[0], snk.y[0], snk.dir);
 
     if (ate) {
-        snk.score++;
-        if (snk.score > save_data.hi[GID_SNAKE]) {
-            save_data.hi[GID_SNAKE] = snk.score;
-            snk.new_hi = 1u;
-            scores_dirty = 1u;
-        }
+        snk.score = arcade_score_add(snk.score, 1u);
+        if (arcade_record_hi(GID_SNAKE, snk.score)) snk.new_hi = 1u;
         snk_draw_hud();
         if (!snk_spawn_food()) { snk_finish(1u); return; }
         snk_food();

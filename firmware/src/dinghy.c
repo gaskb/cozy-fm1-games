@@ -128,16 +128,8 @@ static uint32_t menu_build_list(uint8_t cat, uint8_t *out_idx)
 
 static void fmt_hi_label(char *dst, uint16_t hi)
 {
-    if (hi >= 10000u) {
-        dst[0] = 'H';
-        dst[1] = 'I';
-        fmt_num(dst + 2, hi, 5u);
-    } else {
-        dst[0] = 'H';
-        dst[1] = 'I';
-        dst[2] = ' ';
-        fmt_num(dst + 3, hi, 4u);
-    }
+    dst[0] = 'H'; dst[1] = 'I'; dst[2] = ' ';
+    fmt_num(dst + 3, hi, ARCADE_SCORE_DIGITS);
 }
 
 static uint8_t arcade_save_status(void)

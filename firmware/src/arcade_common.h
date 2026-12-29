@@ -85,12 +85,23 @@ static uint32_t scores_last_attempt_ms;
 #define SCORE_SAVE_MAX_ATTEMPTS 3u
 #define SCORE_SAVE_RETRY_MS 1000u
 
-static void arcade_record_hi(uint8_t gid, uint16_t score)
+#define ARCADE_SCORE_MAX 65535u
+#define ARCADE_SCORE_DIGITS 5u
+
+/* The on-disk score remains uint16_t. Saturate additions before conversion. */
+static uint16_t arcade_score_add(uint16_t score, uint32_t points)
 {
-    if (gid < MAX_GAMES_SLOTS && score > save_data.hi[gid]) {
-        save_data.hi[gid] = score;
-        scores_dirty = 1u;
-    }
+    if (points > ARCADE_SCORE_MAX - (uint32_t)score) return (uint16_t)ARCADE_SCORE_MAX;
+    return (uint16_t)((uint32_t)score + points);
+}
+
+/* Return whether a new record was recorded (for game-specific feedback). */
+static int arcade_record_hi(uint8_t gid, uint16_t score)
+{
+    if (gid >= MAX_GAMES_SLOTS || score <= save_data.hi[gid]) return 0;
+    save_data.hi[gid] = score;
+    scores_dirty = 1u;
+    return 1;
 }
 
 /* Request a deferred flash save as soon as the audio is quiet. */

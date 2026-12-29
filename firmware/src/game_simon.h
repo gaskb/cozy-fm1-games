@@ -109,16 +109,16 @@ static void sim_draw_board(void)
 
         if (strip == 0u) {
             char h1[14] = "RND 00";
-            char h2[18] = "SCR 0000";
-            char h3[10] = "HI 0000";
+            char h2[18] = "SCR 00000";
+            char h3[10] = "HI 00000";
             fmt_num(h1 + 4, sim.seq_len, 2u);
-            fmt_num(h2 + 4, sim.score, 4u);
-            fmt_num(h3 + 3, save_data.hi[GID_SIMON] > 9999u ? 9999u : save_data.hi[GID_SIMON], 4u);
+            fmt_num(h2 + 4, sim.score, ARCADE_SCORE_DIGITS);
+            fmt_num(h3 + 3, save_data.hi[GID_SIMON], ARCADE_SCORE_DIGITS);
 
             cv_rect(0, 0, 240, 22, RGB(14, 18, 30));
             cv_text_bg(6, 3, &FONT_S, h1, RGB(120, 245, 255), RGB(14, 18, 30));
             cv_text_bg(76, 3, &FONT_S, h2, C_WHITE, RGB(14, 18, 30));
-            cv_text_bg(170, 3, &FONT_S, h3, RGB(255, 215, 70), RGB(14, 18, 30));
+            cv_text_bg(234 - text_w(&FONT_S, h3), 3, &FONT_S, h3, RGB(255, 215, 70), RGB(14, 18, 30));
             {
                 int32_t sw = text_w(&FONT_S, status);
                 cv_text_bg((240 - sw) / 2, 26, &FONT_S, status, st_col, bg);
@@ -329,7 +329,7 @@ static int simon_tick(const arcade_input_t *in)
                     sim.inp_idx++;
                     if (sim.inp_idx >= sim.seq_len) {
                         uint16_t pts = (uint16_t)(sim.seq_len * (sim.maestro ? 15u : 10u));
-                        sim.score = (uint16_t)(sim.score + pts);
+                        sim.score = arcade_score_add(sim.score, pts);
                         arcade_record_hi(GID_SIMON, sim.score);
                         sim.st = SIM_NICE;
                         sim.phase_ms = fm1_ms;

@@ -193,10 +193,11 @@ static void test_outrun(void)
 {
     start_game(GID_OUTRUN);
     orun.speed = 278;
-    orun.pos = (orun.next_cp << 7) - 1u;
+    orun.pos = orun.next_cp - 1u;
+    orun.score = 599u;
     orun.cars[0].z = 400u;
     dispatch((arcade_input_t){.held_keys = MASK_KEY_F}, 30u);
-    assert(orun.speed == 280 && orun.next_cp == 1100u && orun.time_s == 60u);
+    assert(orun.speed == 280 && orun.next_cp == 1100u * 128u && orun.time_s == 60u);
     assert(orun.score >= 600u && save_data.hi[GID_OUTRUN] == orun.score);
     dispatch((arcade_input_t){.held_keys = MASK_KEY_D}, 30u);
     assert(orun.speed == 270);

@@ -102,8 +102,8 @@ static void g2048_draw_board(void)
         if (strip == 0u) {
             char h1[14] = "S:00000";
             char h2[14] = "H:00000";
-            fmt_num(h1 + 2, g2048.score, 5u);
-            fmt_num(h2 + 2, save_data.hi[GID_2048], 5u);
+            fmt_num(h1 + 2, g2048.score, ARCADE_SCORE_DIGITS);
+            fmt_num(h2 + 2, save_data.hi[GID_2048], ARCADE_SCORE_DIGITS);
             cv_rect(0, 0, 240, 28, RGB(32, 28, 25));
             cv_text_bg(8, 6, &FONT_S, "2048", RGB(245, 200, 65), RGB(32, 28, 25));
             cv_text_bg(62, 6, &FONT_S, h1, C_WHITE, RGB(32, 28, 25));
@@ -177,9 +177,8 @@ static int g2048_slide_line(uint8_t line[4], uint8_t *max_exp, int *reached_2048
         if (i + 1u < w && tmp[i] == tmp[i + 1u] && tmp[i] < 15u) {
             uint8_t ne = (uint8_t)(tmp[i] + 1u);
             uint32_t add = 1u << ne;
-            uint32_t ns = (uint32_t)g2048.score + add;
             out[o++] = ne;
-            g2048.score = (ns > 65535u) ? 65535u : (uint16_t)ns;
+            g2048.score = arcade_score_add(g2048.score, add);
             if (ne > *max_exp) *max_exp = ne;
             if (ne == 11u) *reached_2048 = 1;
             i++;

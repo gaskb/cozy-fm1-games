@@ -81,10 +81,10 @@ static void lb_init_map(void)
 static void lb_draw(void)
 {
     uint32_t strip, r, c, i;
-    char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
-    fmt_num(h1 + 4, lb.score, 4u);
+    char h1[12] = "SCR 00000", h2[14] = "L3  HI 00000";
+    fmt_num(h1 + 4, lb.score, ARCADE_SCORE_DIGITS);
     h2[1] = (char)('0' + (lb.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi[GID_LADYBUG] > 9999u ? 9999u : save_data.hi[GID_LADYBUG], 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_LADYBUG], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -93,7 +93,7 @@ static void lb_draw(void)
         if (strip == 0u) {
             cv_rect(0, 0, 240, 24, C_BLACK);
             cv_text(6, 4, &FONT_S, h1, RGB(255, 95, 115));
-            cv_text(132, 4, &FONT_S, h2, RGB(255, 215, 70));
+            cv_text(234 - text_w(&FONT_S, h2), 4, &FONT_S, h2, RGB(255, 215, 70));
         }
 
         for (r = 0u; r < LB_H; r++) {
@@ -292,13 +292,13 @@ static int ladybug_tick(const arcade_input_t *in)
         if (cell == 2u) {
             lb.map[lb.py][lb.px] = 0u;
             lb.flowers_left--;
-            lb.score += 10u;
+            lb.score = arcade_score_add(lb.score, 10u);
             sfx_blip(78u, 14u);
         } else if (cell == 4u) {
             /* Bonus heart: +50 pts & freezes enemy bugs for ~3 seconds! */
             lb.map[lb.py][lb.px] = 0u;
             lb.flowers_left--;
-            lb.score += 50u;
+            lb.score = arcade_score_add(lb.score, 50u);
             lb.freeze_t = 22u;
             sfx_eat();
         } else if (cell == 5u || cell == 6u) {
@@ -310,10 +310,10 @@ static int ladybug_tick(const arcade_input_t *in)
             return 0;
         }
 
-        if (lb.score > save_data.hi[GID_LADYBUG]) { save_data.hi[GID_LADYBUG] = lb.score; scores_dirty = 1u; }
+        arcade_record_hi(GID_LADYBUG, lb.score);
         if (lb.flowers_left == 0u) {
-            lb.score += 200u;
-            if (lb.score > save_data.hi[GID_LADYBUG]) { save_data.hi[GID_LADYBUG] = lb.score; scores_dirty = 1u; }
+            lb.score = arcade_score_add(lb.score, 200u);
+            arcade_record_hi(GID_LADYBUG, lb.score);
             lb.stage++;
             lb_init_map();
             lb_reset_pos();
@@ -395,8 +395,8 @@ static int ladybug_tick(const arcade_input_t *in)
 
                     /* Skull zaps enemy bugs too! (+100 pts, respawns in pen) */
                     if (lb.map[lb.bug[i].y][lb.bug[i].x] == 3u) {
-                        lb.score += 100u;
-                        if (lb.score > save_data.hi[GID_LADYBUG]) { save_data.hi[GID_LADYBUG] = lb.score; scores_dirty = 1u; }
+                        lb.score = arcade_score_add(lb.score, 100u);
+                        arcade_record_hi(GID_LADYBUG, lb.score);
                         lb.bug[i].x = 7; lb.bug[i].y = 7;
                         lb.bug[i].active = 0u;
                         lb.bug[i].release_ticks = 20u;

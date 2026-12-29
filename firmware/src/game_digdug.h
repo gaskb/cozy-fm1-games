@@ -105,10 +105,10 @@ static void dd_draw(void)
     static const int8_t DX[4] = {1, 0, -1, 0};
     static const int8_t DY[4] = {0, 1, 0, -1};
     uint32_t strip, r, c, i;
-    char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
-    fmt_num(h1 + 4, dd.score, 4u);
+    char h1[12] = "SCR 00000", h2[14] = "L3  HI 00000";
+    fmt_num(h1 + 4, dd.score, ARCADE_SCORE_DIGITS);
     h2[1] = (char)('0' + (dd.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi[GID_DIGDUG] > 9999u ? 9999u : save_data.hi[GID_DIGDUG], 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_DIGDUG], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -116,7 +116,7 @@ static void dd_draw(void)
 
         if (strip == 0u) {
             cv_text(6, 4, &FONT_S, h1, RGB(120, 220, 255));
-            cv_text(132, 4, &FONT_S, h2, RGB(255, 215, 70));
+            cv_text(234 - text_w(&FONT_S, h2), 4, &FONT_S, h2, RGB(255, 215, 70));
         }
 
         for (r = 0u; r < DD_H; r++) {
@@ -254,8 +254,8 @@ static void dd_fire_pump(void)
                 hit = 1u;
                 if (dd.en[i].inflate >= 3u) {
                     dd.en[i].alive = 0u;
-                    dd.score += 200u;
-                    if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
+                    dd.score = arcade_score_add(dd.score, 200u);
+                    arcade_record_hi(GID_DIGDUG, dd.score);
                     sfx_eat();
                 } else {
                     sfx_blip(92u, 22u);
@@ -360,8 +360,8 @@ static int digdug_tick(const arcade_input_t *in)
 
         if (alive_cnt == 0u) {
             dd.stage++;
-            dd.score += 300u;
-            if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
+            dd.score = arcade_score_add(dd.score, 300u);
+            arcade_record_hi(GID_DIGDUG, dd.score);
             dd_init_stage();
             sfx_line();
             dd_draw();
@@ -388,8 +388,8 @@ static int digdug_tick(const arcade_input_t *in)
                     dd.px = nx; dd.py = ny;
                     if (dd.dirt[ny][nx]) {
                         dd.dirt[ny][nx] = 0u;
-                        dd.score += 1u;
-                        if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
+                        dd.score = arcade_score_add(dd.score, 1u);
+                        arcade_record_hi(GID_DIGDUG, dd.score);
                         sfx_blip(56u, 8u);
                     }
                 }
@@ -428,8 +428,8 @@ static int digdug_tick(const arcade_input_t *in)
                         if (dd.en[e].alive && dd.en[e].x == dd.rock[i].x && dd.en[e].y == dd.rock[i].y) {
                             dd.en[e].alive = 0u;
                             dd.rock[i].kills++;
-                            dd.score = (uint16_t)(dd.score + (dd.rock[i].kills > 1u ? 800u : 400u));
-                            if (dd.score > save_data.hi[GID_DIGDUG]) { save_data.hi[GID_DIGDUG] = dd.score; scores_dirty = 1u; }
+                            dd.score = arcade_score_add(dd.score, (dd.rock[i].kills > 1u ? 800u : 400u));
+                            arcade_record_hi(GID_DIGDUG, dd.score);
                             sfx_eat();
                         }
                     }

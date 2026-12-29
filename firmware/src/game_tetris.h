@@ -115,15 +115,15 @@ static void tet_draw_side(void)
         }
     }
     draw_text_box(136, 92, 98, &FONT_S, "SCORE", RGB(160, 180, 255), 0);
-    fmt_num(s, tet.score, 4u);
+    fmt_num(s, tet.score, ARCADE_SCORE_DIGITS);
     draw_text_box(136, 110, 98, &FONT_S, s, C_WHITE, 0);
 
     draw_text_box(136, 138, 98, &FONT_S, "LINES", RGB(160, 180, 255), 0);
-    fmt_num(s, tet.lines, 3u);
+    fmt_num(s, tet.lines, ARCADE_SCORE_DIGITS);
     draw_text_box(136, 156, 98, &FONT_S, s, C_WHITE, 0);
 
     draw_text_box(136, 184, 98, &FONT_S, "HI", RGB(255, 215, 70), 0);
-    fmt_num(s, save_data.hi[GID_TETRIS], 4u);
+    fmt_num(s, save_data.hi[GID_TETRIS], ARCADE_SCORE_DIGITS);
     draw_text_box(136, 202, 98, &FONT_S, s, RGB(255, 215, 70), 0);
 
     draw_text_box(136, 222, 98, &FONT_S, tet.music_on ? "FX: BGM ON" : "FX: BGM OFF", RGB(120, 130, 160), 0);
@@ -186,13 +186,9 @@ static void tet_lock(void)
     }
     if (cleared) {
         static const uint16_t PTS[5] = {0u, 10u, 30u, 50u, 80u};
-        tet.lines = (uint16_t)(tet.lines + cleared);
-        tet.score = (uint16_t)(tet.score + PTS[cleared > 4u ? 4u : cleared]);
-        if (tet.score > save_data.hi[GID_TETRIS]) {
-            save_data.hi[GID_TETRIS] = tet.score;
-            tet.new_hi = 1u;
-            scores_dirty = 1u;
-        }
+        tet.lines = arcade_score_add(tet.lines, cleared);
+        tet.score = arcade_score_add(tet.score, PTS[cleared > 4u ? 4u : cleared]);
+        if (arcade_record_hi(GID_TETRIS, tet.score)) tet.new_hi = 1u;
         sfx_line();
     } else {
         sfx_blip(48u, 18u);

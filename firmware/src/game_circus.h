@@ -92,12 +92,12 @@ static void crc_draw(void)
 {
     uint32_t strip, i;
     int32_t cam_x = crc.world_x - CRC_CHAR_X;
-    char h1[12] = "SCR 0000", h2[12] = "L3  HI 0000";
+    char h1[12] = "SCR 00000", h2[14] = "L3  HI 00000";
     if (cam_x < 0) cam_x = 0;
 
-    fmt_num(h1 + 4, crc.score, 4u);
+    fmt_num(h1 + 4, crc.score, ARCADE_SCORE_DIGITS);
     h2[1] = (char)('0' + (crc.lives % 10u));
-    fmt_num(h2 + 7, save_data.hi[GID_CIRCUS] > 9999u ? 9999u : save_data.hi[GID_CIRCUS], 4u);
+    fmt_num(h2 + 7, save_data.hi[GID_CIRCUS], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -124,7 +124,7 @@ static void crc_draw(void)
             /* HUD */
             cv_rect(0, 0, 240, 24, C_BLACK);
             cv_text(6, 4, &FONT_S, h1, RGB(255, 220, 80));
-            cv_text(132, 4, &FONT_S, h2, RGB(255, 215, 70));
+            cv_text(234 - text_w(&FONT_S, h2), 4, &FONT_S, h2, RGB(255, 215, 70));
         }
 
         if (strip == 1u) {
@@ -308,8 +308,8 @@ static int circus_tick(const arcade_input_t *in)
 
         /* Goal podium reached! */
         if (crc.world_x >= CRC_GOAL_X) {
-            crc.score = (uint16_t)(crc.score + 500u);
-            if (crc.score > save_data.hi[GID_CIRCUS]) { save_data.hi[GID_CIRCUS] = crc.score; scores_dirty = 1u; }
+            crc.score = arcade_score_add(crc.score, 500u);
+            arcade_record_hi(GID_CIRCUS, crc.score);
             crc.stage++;
             sfx_line();
             crc_reset_stage();
@@ -382,8 +382,8 @@ static int circus_tick(const arcade_input_t *in)
                         crc.ring[i].bag = 0u;
                         pts = 300u;
                     }
-                    crc.score = (uint16_t)(crc.score + pts);
-                    if (crc.score > save_data.hi[GID_CIRCUS]) { save_data.hi[GID_CIRCUS] = crc.score; scores_dirty = 1u; }
+                    crc.score = arcade_score_add(crc.score, pts);
+                    arcade_record_hi(GID_CIRCUS, crc.score);
                     sfx_eat();
                 }
             }
@@ -401,8 +401,8 @@ static int circus_tick(const arcade_input_t *in)
                     }
                 } else if (!crc.pot_cleared[i]) {
                     crc.pot_cleared[i] = 1u;
-                    crc.score = (uint16_t)(crc.score + 50u);
-                    if (crc.score > save_data.hi[GID_CIRCUS]) { save_data.hi[GID_CIRCUS] = crc.score; scores_dirty = 1u; }
+                    crc.score = arcade_score_add(crc.score, 50u);
+                    arcade_record_hi(GID_CIRCUS, crc.score);
                     sfx_blip(88u, 22u);
                 }
             }

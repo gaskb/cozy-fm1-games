@@ -23,9 +23,9 @@ static struct {
 static void flp_draw(void)
 {
     uint32_t strip, i;
-    char h1[12] = "SCR 0000", h2[10] = "HI 0000";
-    fmt_num(h1 + 4, flp.score, 4u);
-    fmt_num(h2 + 3, save_data.hi[GID_FLAPPY], 4u);
+    char h1[12] = "SCR 00000", h2[10] = "HI 00000";
+    fmt_num(h1 + 4, flp.score, ARCADE_SCORE_DIGITS);
+    fmt_num(h2 + 3, save_data.hi[GID_FLAPPY], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -73,7 +73,7 @@ static void flp_draw(void)
         if (strip == 0u) {
             cv_rect(0, 0, 240, 24, C_BLACK);
             cv_text(8, 4, &FONT_S, h1, C_WHITE);
-            cv_text(160, 4, &FONT_S, h2, RGB(255, 215, 70));
+            cv_text(232 - text_w(&FONT_S, h2), 4, &FONT_S, h2, RGB(255, 215, 70));
         }
         cv_blit(0, y_off);
     }
@@ -156,8 +156,8 @@ static int flappy_tick(const arcade_input_t *in)
             flp.pipe[i].x -= 3;
             if (!flp.pipe[i].passed && flp.pipe[i].x + FLP_PIPE_W < FLP_BIRD_X) {
                 flp.pipe[i].passed = 1u;
-                flp.score++;
-                if (flp.score > save_data.hi[GID_FLAPPY]) { save_data.hi[GID_FLAPPY] = flp.score; scores_dirty = 1u; }
+                flp.score = arcade_score_add(flp.score, 1u);
+                arcade_record_hi(GID_FLAPPY, flp.score);
                 sfx_eat();
             }
             if (flp.pipe[i].x < -FLP_PIPE_W - 4) {

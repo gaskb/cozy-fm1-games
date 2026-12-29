@@ -48,11 +48,11 @@ static struct {
 
 static void ark_draw_hud(void)
 {
-    char s1[12] = "SCR 0000", s2[16] = "V1 L3 HI0000";
-    fmt_num(s1 + 4, ark.score, 4u);
+    char s1[12] = "SCR 00000", s2[16] = "V1 L3 HI00000";
+    fmt_num(s1 + 4, ark.score, ARCADE_SCORE_DIGITS);
     s2[1] = (char)('0' + (ark.level % 10u));
     s2[4] = (char)('0' + (ark.lives % 10u));
-    fmt_num(s2 + 8, save_data.hi[GID_ARKANOID] > 9999u ? 9999u : save_data.hi[GID_ARKANOID], 4u);
+    fmt_num(s2 + 8, save_data.hi[GID_ARKANOID], ARCADE_SCORE_DIGITS);
     lcd_fill(0, 0, 240, 24, C_BLACK);
     draw_text_box(6, 4, 96, &FONT_S, s1, RGB(140, 220, 255), 0);
     draw_text_box(102, 4, 132, &FONT_S, s2, RGB(255, 215, 70), 2);
@@ -202,12 +202,8 @@ static void ark_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
                     ark.bricks_left--;
                     ark_draw_brick(r, c, 0u);
                     ark.vy = -ark.vy;
-                    ark.score = (uint16_t)(ark.score + (ARK_ROWS - r) * 5u);
-                    if (ark.score > save_data.hi[GID_ARKANOID]) {
-                        save_data.hi[GID_ARKANOID] = ark.score;
-                        ark.new_hi = 1u;
-                        scores_dirty = 1u;
-                    }
+                    ark.score = arcade_score_add(ark.score, (ARK_ROWS - r) * 5u);
+                    if (arcade_record_hi(GID_ARKANOID, ark.score)) ark.new_hi = 1u;
                     ark_draw_hud();
                     sfx_brick();
                     if (ark.bricks_left == 0u) {

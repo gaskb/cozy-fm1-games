@@ -31,7 +31,7 @@ static struct {
     int32_t curve;      /* current road curve (-80..80) */
     int32_t target_curve;
     uint32_t seg_rem;   /* distance until next curve change */
-    uint32_t next_cp;   /* next checkpoint distance */
+    uint32_t next_cp;   /* next checkpoint in road units (wrap-safe) */
     uint16_t time_s;
     uint16_t score;
     uint8_t st, bgm_mode, new_hi, crash_t, cp_flash;
@@ -54,7 +54,7 @@ static void or_draw_top(void)
 {
     int32_t sx;
     char hud1[17] = "TIME 45  KMH 000";
-    char hud2[14] = "SCR 0000";
+    char hud2[14] = "SCR 00000", hi[10] = "HI 00000";
     const char *trk = (orun.bgm_mode == 2u) ? "MAGICAL" :
                       (orun.bgm_mode == 3u) ? "BREEZE" :
                       (orun.bgm_mode == 4u) ? "SPLASH" : "BGM OFF";
@@ -89,10 +89,12 @@ static void or_draw_top(void)
     fmt_num(hud1 + 5, orun.time_s, 2u);
     hud1[7] = ' ';
     fmt_num(hud1 + 13, (uint16_t)orun.speed, 3u);
-    fmt_num(hud2 + 4, orun.score, 4u);
+    fmt_num(hud2 + 4, orun.score, ARCADE_SCORE_DIGITS);
     cv_text(6, 4, &FONT_S, hud1, C_WHITE);
+    fmt_num(hi + 3, save_data.hi[GID_OUTRUN], ARCADE_SCORE_DIGITS);
     cv_text(6, 22, &FONT_S, hud2, RGB(255, 215, 70));
-    cv_text(168, 22, &FONT_S, trk, RGB(180, 230, 255));
+    cv_text(94, 22, &FONT_S, hi, RGB(255, 215, 70));
+    cv_text(234 - text_w(&FONT_S, trk), 22, &FONT_S, trk, RGB(180, 230, 255));
 
     if (orun.cp_flash > 0u) {
         cv_text(52, 52, &FONT_L, "CHECKPOINT!", RGB(120, 255, 140));
@@ -216,7 +218,7 @@ static void or_start(void)
     orun.curve = 0;
     orun.target_curve = 0;
     orun.seg_rem = 180u;
-    orun.next_cp = 600u;
+    orun.next_cp = 600u * 128u;
     orun.time_s = 45u;
     orun.score = 0u;
     orun.new_hi = 0u;
@@ -251,8 +253,8 @@ static void or_gameover(void)
     if (orun.new_hi) {
         draw_text_box(20, 122, 200, &FONT_S, "NEW HIGH SCORE!", RGB(255, 215, 70), 1);
     } else {
-        char buf[16] = "SCORE: 0000";
-        fmt_num(buf + 7, orun.score, 4u);
+        char buf[16] = "SCORE: 00000";
+        fmt_num(buf + 7, orun.score, ARCADE_SCORE_DIGITS);
         draw_text_box(20, 122, 200, &FONT_S, buf, RGB(180, 230, 255), 1);
     }
     draw_text_box(20, 148, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
@@ -260,7 +262,7 @@ static void or_gameover(void)
 
 static void or_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
 {
-    uint32_t i;
+    uint32_t i, previous_pos = orun.pos;
     int32_t gas = (keys_held & (MASK_KEY_UP | MASK_KEY_F)) || (btns_held & (1u << BTN_ENV));
     int32_t brake = (keys_held & MASK_KEY_D) || (btns_held & (1u << BTN_SEL));
     int32_t left = (keys_held & MASK_KEY_C) || (btns_held & (1u << BTN_OCT_DOWN));
@@ -315,13 +317,10 @@ static void or_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
     else if (orun.curve > orun.target_curve) orun.curve -= 2;
 
     /* Distance score & checkpoints */
-    orun.score = (uint16_t)(orun.pos >> 7);
-    if (orun.score > save_data.hi[GID_OUTRUN]) {
-        arcade_record_hi(GID_OUTRUN, orun.score);
-        orun.new_hi = 1u;
-    }
-    if (orun.score >= orun.next_cp) {
-        orun.next_cp += 500u;
+    orun.score = arcade_score_add(orun.score, ((previous_pos & 127u) + (uint32_t)orun.speed) >> 7);
+    if (arcade_record_hi(GID_OUTRUN, orun.score)) orun.new_hi = 1u;
+    if ((int32_t)(orun.pos - orun.next_cp) >= 0) {
+        orun.next_cp += 500u * 128u;
         orun.time_s = (uint16_t)(orun.time_s + 15u);
         if (orun.time_s > 99u) orun.time_s = 99u;
         orun.cp_flash = 25u;

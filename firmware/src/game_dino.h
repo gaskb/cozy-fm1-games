@@ -53,9 +53,9 @@ static void dino_draw(void)
     uint16_t bg = dino.night ? RGB(16, 18, 28) : RGB(238, 240, 232);
     uint16_t fg = dino.night ? RGB(220, 228, 240) : RGB(45, 50, 48);
     uint16_t cac = dino.night ? RGB(90, 220, 120) : RGB(35, 130, 55);
-    char h1[12] = "SCR 0000", h2[10] = "HI 0000";
-    fmt_num(h1 + 4, dino.score, 4u);
-    fmt_num(h2 + 3, save_data.hi[GID_DINO], 4u);
+    char h1[12] = "SCR 00000", h2[10] = "HI 00000";
+    fmt_num(h1 + 4, dino.score, ARCADE_SCORE_DIGITS);
+    fmt_num(h2 + 3, save_data.hi[GID_DINO], ARCADE_SCORE_DIGITS);
 
     for (strip = 0u; strip < 2u; strip++) {
         int32_t y_off = (int32_t)(strip * 120u);
@@ -63,7 +63,7 @@ static void dino_draw(void)
 
         if (strip == 0u) {
             cv_text(8, 6, &FONT_S, h1, fg);
-            cv_text(160, 6, &FONT_S, h2, fg);
+            cv_text(232 - text_w(&FONT_S, h2), 6, &FONT_S, h2, fg);
             /* Clouds */
             int32_t cx1 = 220 - (int32_t)((dino.dist_acc >> 3) % 260u);
             int32_t cx2 = 110 - (int32_t)(((dino.dist_acc >> 3) + 120u) % 260u);
@@ -179,16 +179,17 @@ static int dino_tick(const arcade_input_t *in)
             if (dino.y >= 0) { dino.y = 0; dino.vy = 0; }
         }
 
-        dino.dist_acc += dino.speed;
         {
-            uint16_t ns = (uint16_t)(dino.dist_acc >> 4);
-            if (ns > dino.score) {
-                dino.score = ns;
-                if ((dino.score % 100u) == 0u && dino.score > 0u) sfx_eat();
-                if ((dino.score % 250u) == 0u && dino.score > 0u) dino.night ^= 1u;
+            uint32_t earned = ((dino.dist_acc & 15u) + dino.speed) >> 4;
+            dino.dist_acc += dino.speed;
+            if (earned) {
+                uint32_t distance = dino.dist_acc >> 4;
+                dino.score = arcade_score_add(dino.score, earned);
+                if (distance && distance % 100u == 0u) sfx_eat();
+                if (distance && distance % 250u == 0u) dino.night ^= 1u;
                 dino.speed = (uint16_t)(4u + (dino.score / 80u));
                 if (dino.speed > 9u) dino.speed = 9u;
-                if (dino.score > save_data.hi[GID_DINO]) { save_data.hi[GID_DINO] = dino.score; scores_dirty = 1u; }
+                arcade_record_hi(GID_DINO, dino.score);
             }
         }
 

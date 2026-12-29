@@ -213,7 +213,7 @@ static void gor_draw_scene(void)
                     top_l[6] = ' '; top_l[7] = 'P'; top_l[8] = '2'; top_l[9] = 0;
                 } else {
                     top_l[0] = 'S'; top_l[1] = 'C'; top_l[2] = 'R'; top_l[3] = ' ';
-                    fmt_num(top_l + 4, gor.score, 4u);
+                    fmt_num(top_l + 4, gor.score, ARCADE_SCORE_DIGITS);
                 }
                 cv_text_bg(6, 2, &FONT_S, top_l, RGB(255, 225, 90), hud_bg);
 
@@ -223,8 +223,8 @@ static void gor_draw_scene(void)
                 } else {
                     top_r[0] = 'L'; top_r[1] = (char)('0' + (gor.lives % 10u));
                     top_r[2] = ' '; top_r[3] = 'H'; top_r[4] = 'I'; top_r[5] = ' ';
-                    fmt_num(top_r + 6, save_data.hi[GID_GORILLAS] > 9999u ? 9999u : save_data.hi[GID_GORILLAS], 4u);
-                    cv_text_bg(134, 2, &FONT_S, top_r, RGB(160, 220, 255), hud_bg);
+                    fmt_num(top_r + 6, save_data.hi[GID_GORILLAS], ARCADE_SCORE_DIGITS);
+                    cv_text_bg(234 - text_w(&FONT_S, top_r), 2, &FONT_S, top_r, RGB(160, 220, 255), hud_bg);
                 }
 
                 /* Second HUD row: Angle (K1) + Power (K2) + Wind */
@@ -674,7 +674,7 @@ static int gorillas_tick(const arcade_input_t *in)
                         if (gor.hit_who == 1u) {
                             uint16_t bonus = (gor.shots_this_round <= 1u) ? 50u :
                                              (gor.shots_this_round == 2u) ? 25u : 0u;
-                            gor.score = (uint16_t)(gor.score + 100u + bonus);
+                            gor.score = arcade_score_add(gor.score, 100u + bonus);
                             arcade_record_hi(GID_GORILLAS, gor.score);
                             sfx_check();
                         } else {
