@@ -4,6 +4,23 @@
 
 Tutte le modifiche rilevanti di **Cozy FM-1 Games** sono documentate in questo file.
 
+## [0.11.1] - 2026-12-29
+
+### Correzioni
+
+- **OutRun** ([#10](https://github.com/gaskb/cozy-fm1-games/issues/10)): applica la stazione scelta durante la pausa alla ripresa, incluso OFF, conservando il sequencer quando la scelta resta la stessa.
+- **Pac-Man** ([#11](https://github.com/gaskb/cozy-fm1-games/issues/11)): registra immediatamente i bonus di fine livello e dei fantasmi vulnerabili, anche tornando subito con HOME.
+- **Snake** ([#12](https://github.com/gaskb/cozy-fm1-games/issues/12)): selezione limitata alle celle libere e vittoria a griglia piena con nuovo tentativo, HOME e record persistente.
+- **Limiti punteggi** ([#13](https://github.com/gaskb/cozy-fm1-games/issues/13)): aritmetica saturata a 65535 e visualizzazione uniforme a cinque cifre per tutti i 16 giochi, con formato record v2 invariato. Checkpoint di OutRun e traguardi di Dino proseguono indipendentemente dal limite del punteggio visualizzato.
+
+### Novità
+
+- Test host sulle due configurazioni per i casi corretti, i limiti dei punteggi dei 16 giochi, la larghezza degli HUD e la compatibilità dei record.
+
+### Modifiche
+
+- Informazioni della release e comandi di test bilingui. Identità del pacchetto: `FM-1_02701101`.
+
 ## [0.11.0] - 2026-12-29
 
 ### Novità

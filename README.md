@@ -14,7 +14,15 @@ English | [Italiano](README.it.md)
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.11.0`
+## What's New in `v0.11.1`
+
+- **OutRun** applies a station selected during pause on resume, including OFF, and keeps the playback clock when the station is unchanged.
+- **Pac-Man** includes level completion and frightened ghost bonuses in the record immediately.
+- **Snake** selects food only among free cells and celebrates a completed board with a victory screen.
+- **All 16 games** use saturating scores (maximum 65535) and five-digit score formatting; the existing v2 records remain compatible. OutRun checkpoints and Dino milestones continue beyond the displayed score cap.
+- Automated score-limit and HUD regression tests for all 16 games on both board configurations. Package identity: `FM-1_02701101`.
+
+## Highlights from `v0.11.0`
 
 - **Persistent global SETTINGS** from the arcade menu (`EDIT`), with independent music/SFX levels and mutes, rotary input preference, and FM-1 LED intensity.
 - The last menu category is remembered; settings and score resets require deliberate confirmation. Preferences use a separate versioned flash record, retaining the current high-score format.
@@ -58,12 +66,12 @@ Changes apply immediately in RAM. On leaving settings, the firmware saves once a
 
 Download the package for your exact keyboard model from the [latest release](https://github.com/gaskb/cozy-fm1-games/releases/latest). Firmware packages are also available through [The Firmware Hub](https://thefirmwarehub.com/).
 
-| Model | v0.11.0 package |
+| Model | v0.11.1 package |
 | --- | --- |
-| FM-1 | `cozy-fm1-games-0.11.0.fwsc` |
-| SMK-37 Pro | `cozy-fm1-games-0.11.0-smk37.fwsc` |
-| SMK-37 Elite | `cozy-fm1-games-0.11.0-smk37-elite.fwsc` |
-| MKE-P37 | `cozy-fm1-games-0.11.0-smk37-mke.fwsc` |
+| FM-1 | `cozy-fm1-games-0.11.1.fwsc` |
+| SMK-37 Pro | `cozy-fm1-games-0.11.1-smk37.fwsc` |
+| SMK-37 Elite | `cozy-fm1-games-0.11.1-smk37-elite.fwsc` |
+| MKE-P37 | `cozy-fm1-games-0.11.1-smk37-mke.fwsc` |
 
 Connect the keyboard by USB and follow the Firmware Hub installer. Alternatively, from this repository with Python 3 and the MIDI dependencies installed:
 
@@ -73,7 +81,7 @@ python3 tools/fm1_install.py --info
 python3 tools/fm1_install.py PATH_TO_MODEL_PACKAGE.fwsc
 ```
 
-The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.10.2](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.2); v0.11.0 uses the same score format. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
+The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.11.0](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.11.0); v0.11.1 uses the same score and preference formats. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
 
 ## Highlights from `v0.10.0`
 
@@ -102,7 +110,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 10. **Circus Charlie** *(Arcade)* — Ride the lion through flaming hoops and over fire pots to the 100m podium, with circus march BGM (`FX` toggles music).
 11. **Dino Run** *(Arcade)* — Chrome offline T-Rex runner with jumping, ducking, cacti, pterodactyls, and day/night cycles.
 12. **Flappy Bird** *(Arcade)* — Classic pipe-dodging flyer with pentatonic synth notes on every flap.
-13. **Snake** *(Maze)* — 19×17 grid, directional eyes, progressive speed, chiptune SFX, persistent high score.
+13. **Snake** *(Maze)* — 19×17 grid, directional eyes, progressive speed, chiptune SFX, persistent high score and full-board victory.
 14. **Pac-Man** *(Maze)* — 19×19 maze, dots, blinking power pellets, 4 colored ghosts.
 15. **Lady Bug** *(Maze)* — 15×15 maze with green rotating doors that flip 90° to trap pursuing bugs, plus flowers, hearts, and skulls.
 16. **Dig Dug** *(Maze)* — Dig underground tunnels, drop rocks on enemies, and pump them up with `F` / `REC`.
@@ -161,10 +169,10 @@ Active buttons and piano keys light up automatically from each game's descriptor
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.11.0
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.11.1
 ```
 
-Output package: `build/cozy-fm1-games-0.11.0.fwsc` (identity `FM-1_02701100`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
+Output package: `build/cozy-fm1-games-0.11.1.fwsc` (identity `FM-1_02701101`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
 
 ## Development and verification
 
@@ -179,6 +187,7 @@ BOARD=smk37 sh tests/run_host.sh
 sh tests/run_score_tests.sh
 sh tests/run_hero_tests.sh
 sh tests/run_arcade_tests.sh
+sh tests/run_score_limit_tests.sh
 sh tests/run_prefs_tests.sh
 ```
 

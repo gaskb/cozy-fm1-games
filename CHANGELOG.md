@@ -4,6 +4,20 @@ English | [Italiano](CHANGELOG.it.md)
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.11.1] - 2026-12-29
+
+### Fixed
+- **OutRun** ([#10](https://github.com/gaskb/cozy-fm1-games/issues/10)): apply a changed radio station on pause/resume, including OFF; preserve the sequencer when the choice is unchanged.
+- **Pac-Man** ([#11](https://github.com/gaskb/cozy-fm1-games/issues/11)): immediately record level-end and frightened ghost bonuses, including immediate HOME.
+- **Snake** ([#12](https://github.com/gaskb/cozy-fm1-games/issues/12)): bounded free-cell food placement and full-board victory with retry, HOME and persistent record.
+- **Score limits** ([#13](https://github.com/gaskb/cozy-fm1-games/issues/13)): saturating arithmetic (65535) and consistent five-digit HUD/records across all 16 games; keep the v2 record layout. OutRun checkpoints and Dino milestones are independent from the capped displayed score.
+
+### Added
+- Dual-board host regression tests for these cases, all 16 score award paths at the limit, HUD widths and score compatibility.
+
+### Changed
+- Bilingual release information and test commands. Package identity: `FM-1_02701101`.
+
 ## [0.11.0] - 2026-12-29
 
 ### Added

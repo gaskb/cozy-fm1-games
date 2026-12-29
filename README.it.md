@@ -14,7 +14,15 @@ Firmware Arcade & Synth con 16 giochi per il sintetizzatore tascabile **M-VAVE F
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![Titolo OutRun](photos/outrun-title.gif) | ![Partita OutRun](photos/outrun-play.gif) |
 
-## Novità della `v0.11.0`
+## Novità della `v0.11.1`
+
+- **OutRun** applica la stazione scelta durante la pausa alla ripresa, incluso OFF, e conserva il clock quando la stazione resta la stessa.
+- **Pac-Man** registra immediatamente i bonus di fine livello e dei fantasmi vulnerabili.
+- **Snake** posiziona il cibo solo nelle celle libere e celebra il completamento della griglia con una schermata di vittoria.
+- **Tutti i 16 giochi** usano punteggi saturati (massimo 65535) e visualizzazione a cinque cifre, con compatibilità dei record v2. Checkpoint di OutRun e traguardi di Dino continuano oltre il limite del punteggio visualizzato.
+- Test automatici dei limiti dei punteggi e dei layout HUD per tutti i 16 giochi sulle due configurazioni host. Identità del pacchetto: `FM-1_02701101`.
+
+## Principali novità della `v0.11.0`
 
 - **SETTINGS globali persistenti** dal menu Arcade (`EDIT`), con livelli e mute indipendenti di musica ed effetti, scelta dell'encoder e intensità dei LED su FM-1.
 - Memorizzazione dell'ultima categoria; ripristino delle impostazioni e azzeramento dei record con conferma esplicita. Le preferenze usano un record flash separato e versionato, mantenendo il formato dei punteggi attuale.
@@ -58,12 +66,12 @@ Le modifiche si applicano subito in RAM. All'uscita dalle impostazioni il firmwa
 
 Scarica il pacchetto per il modello esatto dalla [release più recente](https://github.com/gaskb/cozy-fm1-games/releases/latest). I firmware sono disponibili anche tramite [The Firmware Hub](https://thefirmwarehub.com/).
 
-| Modello | Pacchetto v0.11.0 |
+| Modello | Pacchetto v0.11.1 |
 | --- | --- |
-| FM-1 | `cozy-fm1-games-0.11.0.fwsc` |
-| SMK-37 Pro | `cozy-fm1-games-0.11.0-smk37.fwsc` |
-| SMK-37 Elite | `cozy-fm1-games-0.11.0-smk37-elite.fwsc` |
-| MKE-P37 | `cozy-fm1-games-0.11.0-smk37-mke.fwsc` |
+| FM-1 | `cozy-fm1-games-0.11.1.fwsc` |
+| SMK-37 Pro | `cozy-fm1-games-0.11.1-smk37.fwsc` |
+| SMK-37 Elite | `cozy-fm1-games-0.11.1-smk37-elite.fwsc` |
+| MKE-P37 | `cozy-fm1-games-0.11.1-smk37-mke.fwsc` |
 
 Collega la tastiera via USB e segui l'installazione di Firmware Hub. In alternativa, da questo repository con Python 3 e le dipendenze MIDI:
 
@@ -73,7 +81,7 @@ python3 tools/fm1_install.py --info
 python3 tools/fm1_install.py PATH_TO_MODEL_PACKAGE.fwsc
 ```
 
-L'installer verifica il modello del dispositivo. Mantieni il collegamento USB fino al termine. Se l'installazione viene interrotta e il dispositivo resta in modalità aggiornamento, ricollega il cavo USB e ripeti l'installazione con lo stesso pacchetto. Su FM-1, tieni premuto **OCT−** all'accensione per accedere al recupero USB. Consulta i [dettagli di recupero](docs/RULES.md#when-it-crashes) e le [note sui modelli SMK-37](docs/SMK37.md). Per tornare alla versione precedente usa il pacchetto corrispondente della [v0.10.2](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.2), che usa lo stesso formato dei record della v0.11.0. Tornare a un'altra famiglia firmware o a un formato precedente può azzerare i record. I record già sovrascritti dalla v0.10.0 non sono recuperabili tramite migrazione.
+L'installer verifica il modello del dispositivo. Mantieni il collegamento USB fino al termine. Se l'installazione viene interrotta e il dispositivo resta in modalità aggiornamento, ricollega il cavo USB e ripeti l'installazione con lo stesso pacchetto. Su FM-1, tieni premuto **OCT−** all'accensione per accedere al recupero USB. Consulta i [dettagli di recupero](docs/RULES.md#when-it-crashes) e le [note sui modelli SMK-37](docs/SMK37.md). Per tornare alla versione precedente usa il pacchetto corrispondente della [v0.11.0](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.11.0), che usa gli stessi formati dei record e delle preferenze della v0.11.1. Tornare a un'altra famiglia firmware o a un formato precedente può azzerare i record. I record già sovrascritti dalla v0.10.0 non sono recuperabili tramite migrazione.
 
 ## Principali novità della `v0.10.0`
 
@@ -99,7 +107,7 @@ Consulta [CHANGELOG.it.md](CHANGELOG.it.md) per tutte le versioni.
 10. **Circus Charlie** *(Arcade)* — Salta con il leone attraverso cerchi di fuoco e sopra bracieri fino al podio dei 100 m, musica attivabile con `FX`.
 11. **Dino Run** *(Arcade)* — Corsa del T-Rex con salti, abbassamenti, cactus, pterodattili e ciclo giorno/notte.
 12. **Flappy Bird** *(Arcade)* — Schiva i tubi, con note pentatoniche ad ogni battito d'ali.
-13. **Snake** *(Maze)* — Griglia 19×17, occhi direzionali, velocità crescente, effetti chiptune e record persistente.
+13. **Snake** *(Maze)* — Griglia 19×17, occhi direzionali, velocità crescente, effetti chiptune, record persistente e vittoria a griglia piena.
 14. **Pac-Man** *(Maze)* — Labirinto 19×19, pallini, power pellet lampeggianti e quattro fantasmi colorati.
 15. **Lady Bug** *(Maze)* — Labirinto 15×15 con porte girevoli a 90°, fiori, cuori e teschi.
 16. **Dig Dug** *(Maze)* — Scava tunnel, fai cadere rocce e gonfia i nemici con `F`/`REC`.
@@ -158,10 +166,10 @@ I pulsanti e i tasti attivi vengono illuminati secondo il descrittore del gioco 
 Richiede Docker (macOS/Windows) o Linux x86-64, la toolchain JieLi (`./tools/get_toolchain.sh`) e `fw-AC79_AIoT_SDK`.
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.11.0
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.11.1
 ```
 
-Pacchetto prodotto: `build/cozy-fm1-games-0.11.0.fwsc` (identità `FM-1_02701100`). Consulta le [build SMK-37](docs/SMK37.md) per gli altri modelli.
+Pacchetto prodotto: `build/cozy-fm1-games-0.11.1.fwsc` (identità `FM-1_02701101`). Consulta le [build SMK-37](docs/SMK37.md) per gli altri modelli.
 
 ## Sviluppo e verifica
 
@@ -176,6 +184,7 @@ BOARD=smk37 sh tests/run_host.sh
 sh tests/run_score_tests.sh
 sh tests/run_hero_tests.sh
 sh tests/run_arcade_tests.sh
+sh tests/run_score_limit_tests.sh
 sh tests/run_prefs_tests.sh
 ```
 
