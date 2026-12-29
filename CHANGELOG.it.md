@@ -4,6 +4,18 @@
 
 Tutte le modifiche rilevanti di **Cozy FM-1 Games** sono documentate in questo file.
 
+## [0.11.0] - 2026-12-29
+
+### Novità
+
+- **Impostazioni globali persistenti** ([#6](https://github.com/gaskb/cozy-fm1-games/issues/6)): `EDIT` dal menu apre mute e livelli indipendenti 0–100% per musica ed effetti, encoder preferito, LED NORMAL/DIM su FM-1, ripristino delle impostazioni e azzeramento dei record con conferma. Sulla famiglia SMK-37 l'intensità LED non è disponibile.
+- Preferenze validate e versionate in un blob separato con CRC; conservazione del settore record v2 e ultima categoria selezionata. Scritture raggruppate e differite a silenzio, tentativi limitati e stato di salvataggio/errore nel menu.
+- Test host automatici su entrambe le configurazioni per valori predefiniti, corruzione, controlli, audio indipendente, persistenza/tentativi e conferme.
+
+### Modifiche
+
+- Guida utente bilingue e schermata delle impostazioni. Identità del pacchetto: `FM-1_02701100`.
+
 ## [0.10.2] - 2026-12-29
 
 ### Correzioni

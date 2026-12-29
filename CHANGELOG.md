@@ -4,6 +4,16 @@ English | [Italiano](CHANGELOG.it.md)
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.11.0] - 2026-12-29
+
+### Added
+- **Persistent global settings** ([#6](https://github.com/gaskb/cozy-fm1-games/issues/6)): `EDIT` from the menu opens music/SFX mutes and independent 0–100% levels, preferred rotary input, FM-1 LED NORMAL/DIM, and confirmed defaults or record resets. The SMK-37 family omits LED intensity.
+- Versioned and validated preference storage in a separate CRC-protected blob; preserve the v2 score sector and remember the last selected category. Writes are coalesced, quiet, and retried with a bounded budget; menu status reports pending/error.
+- Automated dual-board host tests for preference defaults, corruption, controls, independent audio, storage/retry and confirmation paths.
+
+### Changed
+- Bilingual user guide and settings screenshot. Package identity: `FM-1_02701100`.
+
 ## [0.10.2] - 2026-12-29
 
 ### Fixed

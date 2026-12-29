@@ -14,7 +14,33 @@ English | [Italiano](README.it.md)
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.10.2`
+## What's New in `v0.11.0`
+
+- **Persistent global SETTINGS** from the arcade menu (`EDIT`), with independent music/SFX levels and mutes, rotary input preference, and FM-1 LED intensity.
+- The last menu category is remembered; settings and score resets require deliberate confirmation. Preferences use a separate versioned flash record, retaining the current high-score format.
+- New automated preference, mixer, confirmation, validation and flash-retry tests on FM-1 and SMK-37 hosts.
+- Package identity: `FM-1_02701100`.
+
+## Global settings
+
+![Settings screen, host simulator](docs/settings.png)
+
+Press **`EDIT`** (`PARA` on SMK-37) from the arcade menu. Turn `KNOB1`/`SELECT` or use `ENV`/`SEL` to pick a row; turn `KNOB2` or press `OCT−`/`OCT+` to change it. Piano `C`/`E` also adjusts the value, and `C#`–`D#`/`D` moves up/down. `PLAY` toggles choices or opens a confirmation, and `HOME` saves and returns to the menu.
+
+| Setting | Behavior |
+| --- | --- |
+| MUSIC / SFX | Independently enable or mute each channel; Synth Hero's timing remains active when music is muted. |
+| MUSIC LEVEL / SFX LEVEL | 0–100% in 10% increments, with the physical master volume still controlling the final output. |
+| ROTARY INPUT | `BOTH` (default), `KNOB1` or `SELECT` for the shared rotary input in games. Menu/setup and key/button controls remain available. |
+| LED LEVEL | FM-1 only: `NORMAL` or `DIM` (one in four active-LED scan frames; glow landmarks remain visible). |
+| RESET DEFAULTS | Restore volume, toggles, controls, LED level and menu category; retain records. |
+| CLEAR RECORDS | Reset all high scores. Confirmation starts on `NO`; choose `YES` and press `PLAY` to confirm. `HOME` cancels. |
+
+SMK-37 Pro, Elite and MKE-P37 use button/pad LEDs with no exposed global intensity control, so the LED row is omitted. On those models `SELECT` is K2, `KNOB1` is K5 and `KNOB2` is K6; [model notes](docs/SMK37.md) describe the panel mapping.
+
+Changes apply immediately in RAM. On leaving settings, the firmware saves once audio has drained. The last category saves after five seconds of inactivity in the arcade menu. Wait until `SAVING` disappears before powering off; `SAVE ERROR` means the retry budget was exhausted. Open settings and leave with `HOME` to retry. Resetting records uses the existing score sector; normal preference saves use a separate CRC-protected blob so high scores remain readable by v0.10.2. A power interruption during a sector write can still invalidate that sector.
+
+## Highlights from `v0.10.2`
 
 - **Synth Hero** uses the audio engine's rendered-frame clock for note timing and scoring, including a 1.4-second visual lead-in. Pause freezes both playback and note timing; resume continues from the same position. Both difficulty modes retain 120 ms PERFECT and 250 ms GOOD timing windows, with note positions independent of screen refresh delays.
 - **Arcade regression suite** covers menu category selection, launching, playing and returning HOME for all 16 games, plus focused mechanics and relevant boundary cases, on both FM-1 and SMK-37 host builds.
@@ -32,12 +58,12 @@ English | [Italiano](README.it.md)
 
 Download the package for your exact keyboard model from the [latest release](https://github.com/gaskb/cozy-fm1-games/releases/latest). Firmware packages are also available through [The Firmware Hub](https://thefirmwarehub.com/).
 
-| Model | v0.10.2 package |
+| Model | v0.11.0 package |
 | --- | --- |
-| FM-1 | `cozy-fm1-games-0.10.2.fwsc` |
-| SMK-37 Pro | `cozy-fm1-games-0.10.2-smk37.fwsc` |
-| SMK-37 Elite | `cozy-fm1-games-0.10.2-smk37-elite.fwsc` |
-| MKE-P37 | `cozy-fm1-games-0.10.2-smk37-mke.fwsc` |
+| FM-1 | `cozy-fm1-games-0.11.0.fwsc` |
+| SMK-37 Pro | `cozy-fm1-games-0.11.0-smk37.fwsc` |
+| SMK-37 Elite | `cozy-fm1-games-0.11.0-smk37-elite.fwsc` |
+| MKE-P37 | `cozy-fm1-games-0.11.0-smk37-mke.fwsc` |
 
 Connect the keyboard by USB and follow the Firmware Hub installer. Alternatively, from this repository with Python 3 and the MIDI dependencies installed:
 
@@ -47,7 +73,7 @@ python3 tools/fm1_install.py --info
 python3 tools/fm1_install.py PATH_TO_MODEL_PACKAGE.fwsc
 ```
 
-The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.10.1](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.1); v0.10.2 uses the same score format. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
+The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.10.2](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.10.2); v0.11.0 uses the same score format. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
 
 ## Highlights from `v0.10.0`
 
@@ -88,6 +114,7 @@ High scores are saved to flash (`STORE_MAGIC = "SNK1"`) after Game Over or **`HO
 | Context | Input | Action |
 | --- | --- | --- |
 | **Menu** | `OCT−` / `OCT+` / `KNOB2` / `C`–`E` | Switch category tab (`ALL`, `ARCADE`, `MAZE`, `PUZZLE`, `FM-1`) |
+| **Menu** | `EDIT` (`PARA` on SMK-37) | Open global settings |
 | **Menu** | `KNOB1` / `SELECT` / `ENV`–`SEL` / `C#`–`D` | Select game |
 | **Menu** | `PLAY` / `REC` / `F` (`ARP` for random) | Launch game |
 | **Gorillas** | `KNOB1` / `C`–`E` / `OCT−`–`OCT+` | Adjust angle (`5°..85°`) |
@@ -111,7 +138,7 @@ Active buttons and piano keys light up automatically from each game's descriptor
 
 | Screen | Lit Buttons (besides `PLAY` / `HOME`) | Lit Piano Keys |
 | --- | --- | --- |
-| **Menu** | `OCT−`, `OCT+`, `ENV`, `SEL`, `ARP`, `REC` | `C`, `C#`, `D`, `D#`, `E`, `F` |
+| **Menu** | `OCT−`, `OCT+`, `ENV`, `SEL`, `ARP`, `REC`, `EDIT` | `C`, `C#`, `D`, `D#`, `E`, `F` |
 | **Gorillas** | `OCT−`, `OCT+`, `ENV`, `SEL`, `REC`, `FX` | `C`, `C#`, `D`, `D#`, `E`, `F` |
 | **Synth Simon** | `OCT−`, `OCT+`, `REC` | Dynamic dim glow (`C4, E4, G4, C5` or `C4..B4`) + bright active note flash |
 | **Synth Hero** | `OCT−`, `OCT+` | All white keys `C..B` (`C4..B4`, `C5..G5`) |
@@ -134,10 +161,10 @@ Active buttons and piano keys light up automatically from each game's descriptor
 Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.10.2
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.11.0
 ```
 
-Output package: `build/cozy-fm1-games-0.10.2.fwsc` (identity `FM-1_02701002`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
+Output package: `build/cozy-fm1-games-0.11.0.fwsc` (identity `FM-1_02701100`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
 
 ## Development and verification
 
@@ -152,6 +179,7 @@ BOARD=smk37 sh tests/run_host.sh
 sh tests/run_score_tests.sh
 sh tests/run_hero_tests.sh
 sh tests/run_arcade_tests.sh
+sh tests/run_prefs_tests.sh
 ```
 
 The simulator saves screens and audio under `build/host/`. The timing suite uses a synthetic event fixture; the arcade suite runs deterministic game-state assertions. The full package/OTA test suite runs after building all model packages (FM-1 last): `sh tests/run_tests.sh`.
