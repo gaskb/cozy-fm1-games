@@ -129,8 +129,7 @@ static void ark_gameover(void)
     sfx_gameover();
     arcade_save_when_silent();
     lcd_fill(20, 84, 200, 92, C_BLACK);
-    draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-    draw_text_box(24, 134, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+    arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), ark.score, ark.score >= save_data.hi[GID_ARKANOID] && ark.score > 0u);
 }
 
 static void ark_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
@@ -260,9 +259,9 @@ static void arkanoid_enter(void)
     fm1_led_key(BTN_PLAY, 0);
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(16, 40, 208, &FONT_L, "ARKANOID", RGB(120, 220, 255), 1);
-    draw_text_box(16, 92, 208, &FONT_S, "KNOB1 / SELECT: PADDLE", C_WHITE, 1);
+    draw_text_box(16, 92, 208, &FONT_S, UI_KNOB1_LBL " / SELECT: PADDLE", C_WHITE, 1);
     draw_text_box(16, 114, 208, &FONT_S, "C / E: KEYS  PLAY: LAUNCH", C_WHITE, 1);
-    draw_text_box(16, 136, 208, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 170), 1);
+    draw_text_box(16, 136, 208, &FONT_S, UI_BACK_HINT, RGB(130, 140, 170), 1);
     draw_text_box(16, 186, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
@@ -285,7 +284,7 @@ static int arkanoid_tick(const arcade_input_t *in)
         } else if (ark.st == ARK_PLAY) {
             ark.st = ARK_PAUSE;
             fm1_led_key(BTN_PLAY, 0);
-            draw_text_box(50, 114, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
+            arcade_draw_pause_banner();
         } else {
             ark.st = ARK_PLAY;
             fm1_led_key(BTN_PLAY, 1);

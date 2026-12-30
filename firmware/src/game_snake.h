@@ -145,7 +145,7 @@ static void snk_finish(uint8_t won)
         fmt_num(buf + 7, snk.score, ARCADE_SCORE_DIGITS);
         draw_text_box(24, 124, 192, &FONT_S, buf, SNK_HUD, 1);
     }
-    draw_text_box(24, 154, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+    draw_text_box(16, 154, 208, &FONT_S, UI_RETRY_HINT, C_WHITE, 1);
 }
 
 static void snk_step(void)
@@ -198,7 +198,7 @@ static void snake_enter(void)
     snk_frame();
     draw_text_box(16, 54, 208, &FONT_L, "SNAKE", SNK_HEAD, 1);
     draw_text_box(16, 102, 208, &FONT_S, "C/C#-D#/D/E: DPAD", C_WHITE, 1);
-    draw_text_box(16, 124, 208, &FONT_S, "KNOB1: TURN   HOME: MENU", SNK_DIM, 1);
+    draw_text_box(16, 124, 208, &FONT_S, UI_KNOB1_LBL ": TURN   " UI_MENU_HINT, SNK_DIM, 1);
     draw_text_box(16, 174, 208, &FONT_S, "PRESS PLAY TO START", SNK_GOLD, 1);
     fm1_led_key(BTN_PLAY, 0);
 }
@@ -218,7 +218,7 @@ static int snake_tick(const arcade_input_t *in)
         if (snk.st == SNK_PLAY) {
             snk.st = SNK_PAUSE;
             fm1_led_key(BTN_PLAY, 0);
-            draw_text_box(50, 114, 140, &FONT_L, "PAUSE", SNK_GOLD, 1);
+            arcade_draw_pause_banner();
         } else {
             snk.st = SNK_PLAY;
             fm1_led_key(BTN_PLAY, 1);

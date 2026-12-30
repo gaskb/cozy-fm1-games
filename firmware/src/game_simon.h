@@ -174,7 +174,7 @@ static void sim_draw_board(void)
             cv_rect(12, 90, bar_w, 8, RGB(24, 30, 44));
             if (fill_w > 0) cv_rect(12, 90, fill_w, 8, RGB(110, 245, 160));
             if (sim.st == SIM_OVER) {
-                const char *msg = "PLAY: RETRY  HOME: MENU";
+                const char *msg = UI_RETRY_HINT;
                 int32_t mw = text_w(&FONT_S, msg);
                 cv_text_bg((240 - mw) / 2, 101, &FONT_S, msg, C_WHITE, bg);
             } else {
@@ -198,9 +198,10 @@ static void sim_draw_title(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(12, 22, 216, &FONT_L, "SYNTH SIMON", RGB(120, 245, 255), 1);
     draw_text_box(12, 64, 216, &FONT_S, m, RGB(110, 255, 140), 1);
-    draw_text_box(12, 86, 216, &FONT_S, "(KNOB1 / OCT TO SWITCH)", RGB(130, 145, 170), 1);
-    draw_text_box(12, 120, 216, &FONT_S, "FOLLOW THE FM NOTES", C_WHITE, 1);
-    draw_text_box(12, 142, 216, &FONT_S, "& KEY LED FLASHES!", RGB(255, 220, 75), 1);
+    draw_text_box(12, 86, 216, &FONT_S, "(" UI_KNOB1_LBL " / OCT TO SWITCH)", RGB(130, 145, 170), 1);
+    draw_text_box(12, 118, 216, &FONT_S, "FOLLOW THE FM NOTES", C_WHITE, 1);
+    draw_text_box(12, 140, 216, &FONT_S, UI_SIMON_VISUAL, RGB(255, 220, 75), 1);
+    draw_text_box(12, 166, 216, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
     draw_text_box(12, 194, 216, &FONT_S, "PRESS PLAY TO START", RGB(255, 130, 225), 1);
 }
 

@@ -201,7 +201,7 @@ static void g2048_gameover(void)
     arcade_save_when_silent();
     lcd_fill(16, 84, 208, 82, C_BLACK);
     draw_text_box(20, 90, 200, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-    draw_text_box(20, 134, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+    draw_text_box(16, 134, 208, &FONT_S, UI_RETRY_HINT, C_WHITE, 1);
 }
 
 /* dir: 0=left, 1=right, 2=up, 3=down */
@@ -248,7 +248,7 @@ static void g2048_move(uint8_t dir)
         arcade_save_when_silent();
         lcd_fill(16, 84, 208, 80, C_BLACK);
         draw_text_box(20, 90, 200, &FONT_L, "2048!", RGB(255, 215, 50), 1);
-        draw_text_box(20, 134, 200, &FONT_S, "PLAY: CONTINUE  HOME: MENU", C_WHITE, 1);
+        draw_text_box(16, 134, 208, &FONT_S, UI_CONTINUE_HINT, C_WHITE, 1);
         return;
     }
 
@@ -268,7 +268,7 @@ static void g2048_enter(void)
     draw_text_box(16, 78, 208, &FONT_S, "SLIDE & MERGE TILES", C_WHITE, 1);
     draw_text_box(16, 102, 208, &FONT_S, "C / E / C#-D# / D", RGB(120, 240, 160), 1);
     draw_text_box(16, 124, 208, &FONT_S, "OR OCT-/OCT+/ENV/SEL", RGB(160, 200, 255), 1);
-    draw_text_box(16, 152, 208, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 160), 1);
+    draw_text_box(16, 152, 208, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
     draw_text_box(16, 194, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 

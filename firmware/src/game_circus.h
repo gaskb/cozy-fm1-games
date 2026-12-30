@@ -231,8 +231,7 @@ static void crc_die(void)
     arcade_save_when_silent();
         crc_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
-        draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-        draw_text_box(24, 134, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+        arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), crc.score, crc.score >= save_data.hi[GID_CIRCUS] && crc.score > 0u);
     }
 }
 
@@ -257,7 +256,7 @@ static void circus_enter(void)
     draw_text_box(12, 34, 216, &FONT_L, "CIRCUS", RGB(255, 90, 70), 1);
     draw_text_box(12, 72, 216, &FONT_S, "CHARLIE ON LION", RGB(255, 220, 70), 1);
     draw_text_box(12, 106, 216, &FONT_S, "C / E: RUN   C#-F/PLAY: JUMP", C_WHITE, 1);
-    draw_text_box(12, 128, 216, &FONT_S, "FX: MUSIC   HOME: MENU", RGB(160, 190, 230), 1);
+    draw_text_box(12, 128, 216, &FONT_S, "FX: MUSIC   " UI_MENU_HINT, RGB(160, 190, 230), 1);
     draw_text_box(12, 186, 216, &FONT_S, "PRESS PLAY TO START", RGB(120, 255, 140), 1);
 }
 

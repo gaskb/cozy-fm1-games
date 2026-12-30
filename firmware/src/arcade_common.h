@@ -250,3 +250,51 @@ static void arcade_set_leds(uint32_t btn_mask, uint32_t key_mask)
         fm1_led_key(KEY_LED(i), (key_mask & (1u << i)) ? 1 : 0);
     }
 }
+
+/* Unified model-aware control labels (FM-1 vs SMK-37 Pro/Elite/MKE-P37) */
+#if BOARD_SMK37
+#define UI_BTN_HOME_LBL   "PATCH"
+#define UI_BTN_EDIT_LBL   "PARA"
+#define UI_KNOB1_LBL      "K5"
+#define UI_KNOB2_LBL      "K6"
+#define UI_MENU_HINT      "PATCH: MENU"
+#define UI_BACK_HINT      "PATCH: BACK TO MENU"
+#define UI_RETRY_HINT     "PLAY: RETRY  PATCH: MENU"
+#define UI_REMATCH_HINT   "PLAY: REMATCH PATCH: MENU"
+#define UI_RESUME_HINT    "PLAY: RESUME  PATCH: MENU"
+#define UI_CONTINUE_HINT  "PLAY: CONT.   PATCH: MENU"
+#define UI_SIMON_VISUAL   "& SCREEN FLASHES!"
+#else
+#define UI_BTN_HOME_LBL   "HOME"
+#define UI_BTN_EDIT_LBL   "EDIT"
+#define UI_KNOB1_LBL      "KNOB1"
+#define UI_KNOB2_LBL      "KNOB2"
+#define UI_MENU_HINT      "HOME: MENU"
+#define UI_BACK_HINT      "HOME: BACK TO MENU"
+#define UI_RETRY_HINT     "PLAY: RETRY  HOME: MENU"
+#define UI_REMATCH_HINT   "PLAY: REMATCH  HOME: MENU"
+#define UI_RESUME_HINT    "PLAY: RESUME  HOME: MENU"
+#define UI_CONTINUE_HINT  "PLAY: CONTINUE  HOME: MENU"
+#define UI_SIMON_VISUAL   "& KEY LED FLASHES!"
+#endif
+
+static void arcade_draw_pause_banner(void)
+{
+    lcd_fill(14, 86, 212, 68, RGB(8, 12, 22));
+    draw_text_box(20, 92, 200, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
+    draw_text_box(16, 130, 208, &FONT_S, UI_RESUME_HINT, C_WHITE, 1);
+}
+
+static void arcade_draw_gameover_banner(const char *title, uint16_t title_col, uint16_t score, uint8_t new_hi)
+{
+    char buf[16] = "SCORE: 00000";
+    lcd_fill(14, 70, 212, 102, RGB(8, 12, 22));
+    draw_text_box(18, 76, 204, &FONT_L, title, title_col, 1);
+    if (new_hi) {
+        draw_text_box(18, 118, 204, &FONT_S, "NEW HIGH SCORE!", RGB(255, 215, 70), 1);
+    } else {
+        fmt_num(buf + 7, score, ARCADE_SCORE_DIGITS);
+        draw_text_box(18, 118, 204, &FONT_S, buf, RGB(180, 230, 255), 1);
+    }
+    draw_text_box(16, 146, 208, &FONT_S, UI_RETRY_HINT, C_WHITE, 1);
+}

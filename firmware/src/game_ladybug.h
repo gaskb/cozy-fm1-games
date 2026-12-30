@@ -197,8 +197,7 @@ static void lb_die(void)
     arcade_save_when_silent();
         lb_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
-        draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-        draw_text_box(24, 134, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+        arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), lb.score, lb.score >= save_data.hi[GID_LADYBUG] && lb.score > 0u);
     }
 }
 
@@ -224,7 +223,8 @@ static void ladybug_enter(void)
     draw_text_box(16, 102, 208, &FONT_S, "GREEN GATES FLIP & BLOCK!", RGB(80, 235, 110), 1);
     draw_text_box(16, 124, 208, &FONT_S, "HEARTS FREEZE ENEMIES", RGB(110, 225, 255), 1);
     draw_text_box(16, 146, 208, &FONT_S, "LURE BUGS INTO RED SKULLS", RGB(255, 120, 120), 1);
-    draw_text_box(16, 190, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
+    draw_text_box(16, 168, 208, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
+    draw_text_box(16, 194, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
 static int ladybug_tick(const arcade_input_t *in)
@@ -245,7 +245,7 @@ static int ladybug_tick(const arcade_input_t *in)
         if (lb.st == LB_PLAY) {
             lb.st = LB_PAUSE;
             fm1_led_key(BTN_PLAY, 0);
-            draw_text_box(50, 104, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
+            arcade_draw_pause_banner();
         } else {
             lb.st = LB_PLAY;
             fm1_led_key(BTN_PLAY, 1);

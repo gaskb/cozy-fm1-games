@@ -106,8 +106,7 @@ static void flp_gameover(void)
     arcade_save_when_silent();
     flp_draw();
     lcd_fill(20, 84, 200, 82, C_BLACK);
-    draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-    draw_text_box(24, 134, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+    arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), flp.score, flp.score >= save_data.hi[GID_FLAPPY] && flp.score > 0u);
 }
 
 static void flappy_enter(void)
@@ -118,7 +117,7 @@ static void flappy_enter(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(16, 40, 208, &FONT_L, "FLAPPY BIRD", RGB(255, 220, 45), 1);
     draw_text_box(16, 94, 208, &FONT_S, "ANY KEY / PLAY: FLAP!", C_WHITE, 1);
-    draw_text_box(16, 118, 208, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 160), 1);
+    draw_text_box(16, 118, 208, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
     draw_text_box(16, 184, 208, &FONT_S, "PRESS PLAY TO FLY", RGB(120, 255, 140), 1);
 }
 

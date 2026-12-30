@@ -248,16 +248,7 @@ static void or_gameover(void)
     fm1_led_key(BTN_PLAY, 0);
     sfx_gameover();
     arcade_save_when_silent();
-    lcd_fill(16, 76, 208, 92, C_BLACK);
-    draw_text_box(20, 82, 200, &FONT_L, "TIME OVER", RGB(255, 90, 90), 1);
-    if (orun.new_hi) {
-        draw_text_box(20, 122, 200, &FONT_S, "NEW HIGH SCORE!", RGB(255, 215, 70), 1);
-    } else {
-        char buf[16] = "SCORE: 00000";
-        fmt_num(buf + 7, orun.score, ARCADE_SCORE_DIGITS);
-        draw_text_box(20, 122, 200, &FONT_S, buf, RGB(180, 230, 255), 1);
-    }
-    draw_text_box(20, 148, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+    arcade_draw_gameover_banner("TIME OVER", RGB(255, 90, 90), orun.score, orun.new_hi);
 }
 
 static void or_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
@@ -380,8 +371,8 @@ static void or_draw_title(void)
     draw_text_box(12, 28, 216, &FONT_L, "OUTRUN", RGB(255, 70, 90), 1);
     draw_text_box(12, 68, 216, &FONT_S, trk, RGB(255, 215, 70), 1);
     draw_text_box(12, 102, 216, &FONT_S, "C#-D# / F: GAS   D: BRAKE", C_WHITE, 1);
-    draw_text_box(12, 124, 216, &FONT_S, "KNOB1 / C-E: STEER", C_WHITE, 1);
-    draw_text_box(12, 146, 216, &FONT_S, "FX: RADIO  HOME: MENU", RGB(160, 200, 255), 1);
+    draw_text_box(12, 124, 216, &FONT_S, UI_KNOB1_LBL " / C-E: STEER", C_WHITE, 1);
+    draw_text_box(12, 146, 216, &FONT_S, "FX: RADIO  " UI_MENU_HINT, RGB(160, 200, 255), 1);
     draw_text_box(12, 192, 216, &FONT_S, "PRESS PLAY TO DRIVE!", RGB(120, 255, 140), 1);
 }
 
@@ -428,7 +419,7 @@ static int outrun_tick(const arcade_input_t *in)
             orun.st = OR_PAUSE;
             bgm_set_paused(1u);
             fm1_led_key(BTN_PLAY, 0);
-            draw_text_box(50, 104, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
+            arcade_draw_pause_banner();
         } else {
             orun.st = OR_PLAY;
             /* A new radio choice starts on resume; an unchanged choice keeps its clock. */

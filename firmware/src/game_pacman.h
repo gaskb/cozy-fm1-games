@@ -178,8 +178,7 @@ static void pac_die(void)
     arcade_save_when_silent();
         pac_draw();
         lcd_fill(20, 84, 200, 82, C_BLACK);
-        draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-        draw_text_box(24, 134, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+        arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), pac.score, pac.score >= save_data.hi[GID_PACMAN] && pac.score > 0u);
     }
 }
 
@@ -203,7 +202,7 @@ static void pacman_enter(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(16, 42, 208, &FONT_L, "PAC-MAN", RGB(255, 230, 40), 1);
     draw_text_box(16, 94, 208, &FONT_S, "C / C#-D# / D / E: MOVE", C_WHITE, 1);
-    draw_text_box(16, 118, 208, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 160), 1);
+    draw_text_box(16, 118, 208, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
     draw_text_box(16, 182, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
@@ -220,7 +219,7 @@ static int pacman_tick(const arcade_input_t *in)
         if (pac.st == PAC_PLAY) {
             pac.st = PAC_PAUSE;
             fm1_led_key(BTN_PLAY, 0);
-            draw_text_box(50, 104, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
+            arcade_draw_pause_banner();
         } else {
             pac.st = PAC_PLAY;
             fm1_led_key(BTN_PLAY, 1);

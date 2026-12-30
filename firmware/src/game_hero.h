@@ -55,11 +55,11 @@ static void hr_draw_title(void)
     fm1_led_key(BTN_PLAY, 0);
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(12, 22, 216, &FONT_L, "SYNTH HERO", RGB(255, 90, 210), 1);
-    draw_text_box(12, 64, 216, &FONT_S, "SONG (KNOB1):", RGB(140, 160, 190), 1);
+    draw_text_box(12, 64, 216, &FONT_S, "SONG (" UI_KNOB1_LBL "):", RGB(140, 160, 190), 1);
     draw_text_box(12, 84, 216, &FONT_S, sname, RGB(255, 215, 70), 1);
     draw_text_box(12, 114, 216, &FONT_S, "MODE (C / E):", RGB(140, 160, 190), 1);
     draw_text_box(12, 134, 216, &FONT_S, mname, RGB(110, 255, 140), 1);
-    draw_text_box(12, 166, 216, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 160), 1);
+    draw_text_box(12, 166, 216, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
     draw_text_box(12, 196, 216, &FONT_S, "PRESS PLAY TO ROCK!", RGB(255, 255, 255), 1);
 }
 
@@ -287,7 +287,7 @@ static int hero_tick(const arcade_input_t *in)
             hr.st = HR_PAUSE;
             fm1_led_key(BTN_PLAY, 0);
             hr_draw_frame();
-            draw_text_box(50, 104, 140, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
+            arcade_draw_pause_banner();
         } else if (hr.st == HR_PAUSE) {
             hr.st = HR_PLAY;
             hr.last_ms = fm1_ms;

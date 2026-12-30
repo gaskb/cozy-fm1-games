@@ -151,8 +151,7 @@ static void tet_spawn(void)
         sfx_gameover();
     arcade_save_when_silent();
         lcd_fill(16, 84, 208, 78, C_BLACK);
-        draw_text_box(20, 90, 200, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-        draw_text_box(20, 134, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+        arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), tet.score, tet.score >= save_data.hi[GID_TETRIS] && tet.score > 0u);
         return;
     }
     tet_draw_side();
@@ -222,9 +221,9 @@ static void tetris_enter(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(16, 36, 208, &FONT_L, "TETRIS", RGB(60, 230, 255), 1);
     draw_text_box(16, 86, 208, &FONT_S, "C / E: MOVE   D/F: 2X DROP", C_WHITE, 1);
-    draw_text_box(16, 108, 208, &FONT_S, "C#-D# / KNOB1: ROTATE", C_WHITE, 1);
+    draw_text_box(16, 108, 208, &FONT_S, "C#-D# / " UI_KNOB1_LBL ": ROTATE", C_WHITE, 1);
     draw_text_box(16, 130, 208, &FONT_S, "FX: MUSIC   PLAY: PAUSE", RGB(160, 180, 255), 1);
-    draw_text_box(16, 152, 208, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 170), 1);
+    draw_text_box(16, 152, 208, &FONT_S, UI_BACK_HINT, RGB(130, 140, 170), 1);
     draw_text_box(16, 192, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
@@ -252,7 +251,7 @@ static int tetris_tick(const arcade_input_t *in)
             tet.st = TET_PAUSE;
             bgm_set(0u);
             fm1_led_key(BTN_PLAY, 0);
-            draw_text_box(20, 106, 100, &FONT_L, "PAUSE", RGB(255, 215, 70), 1);
+            arcade_draw_pause_banner();
         } else {
             tet.st = TET_PLAY;
             bgm_set(tet.music_on);

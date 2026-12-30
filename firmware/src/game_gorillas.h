@@ -458,11 +458,12 @@ static void gor_draw_title(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(12, 22, 216, &FONT_L, "GORILLAS", RGB(255, 195, 65), 1);
     draw_text_box(12, 64, 216, &FONT_S, m, RGB(110, 255, 140), 1);
-    draw_text_box(12, 86, 216, &FONT_S, "(KNOB1 / C-E TO SWITCH)", RGB(130, 145, 170), 1);
-    draw_text_box(12, 118, 216, &FONT_S, "KNOB1 / C-E: ANGLE", C_WHITE, 1);
-    draw_text_box(12, 140, 216, &FONT_S, "KNOB2 / C#-D: POWER", C_WHITE, 1);
+    draw_text_box(12, 86, 216, &FONT_S, "(" UI_KNOB1_LBL " / C-E TO SWITCH)", RGB(130, 145, 170), 1);
+    draw_text_box(12, 118, 216, &FONT_S, UI_KNOB1_LBL " / C-E: ANGLE", C_WHITE, 1);
+    draw_text_box(12, 140, 216, &FONT_S, UI_KNOB2_LBL " / C#-D: POWER", C_WHITE, 1);
     draw_text_box(12, 162, 216, &FONT_S, "PLAY / REC / F: THROW", RGB(255, 225, 90), 1);
-    draw_text_box(12, 198, 216, &FONT_S, "PRESS PLAY TO START", RGB(120, 230, 255), 1);
+    draw_text_box(12, 180, 216, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
+    draw_text_box(12, 202, 216, &FONT_S, "PRESS PLAY TO START", RGB(120, 230, 255), 1);
 }
 
 static void gor_start_match(void)
@@ -523,7 +524,7 @@ static int gorillas_tick(const arcade_input_t *in)
                     fm1_led_key(BTN_PLAY, 0);
                     lcd_fill(16, 78, 208, 86, C_BLACK);
                     draw_text_box(20, 86, 200, &FONT_L, gor.p1_wins >= 3u ? "P1 WINS!" : "P2 WINS!", RGB(255, 220, 70), 1);
-                    draw_text_box(20, 132, 200, &FONT_S, "PLAY: REMATCH  HOME: MENU", C_WHITE, 1);
+                    draw_text_box(16, 132, 208, &FONT_S, UI_REMATCH_HINT, C_WHITE, 1);
                     return 0;
                 }
             } else if (gor.lives == 0u) {
@@ -532,8 +533,7 @@ static int gorillas_tick(const arcade_input_t *in)
                 sfx_gameover();
                 arcade_save_when_silent();
                 lcd_fill(16, 76, 208, 90, C_BLACK);
-                draw_text_box(20, 84, 200, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-                draw_text_box(20, 130, 200, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+                arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), gor.score, gor.score >= save_data.hi[GID_GORILLAS] && gor.score > 0u);
                 return 0;
             }
             gor.round++;

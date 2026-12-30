@@ -135,7 +135,7 @@ static void dino_enter(void)
     draw_text_box(16, 40, 208, &FONT_L, "DINO RUN", RGB(120, 255, 140), 1);
     draw_text_box(16, 92, 208, &FONT_S, "C#-D# / F / PLAY: JUMP", C_WHITE, 1);
     draw_text_box(16, 114, 208, &FONT_S, "D / SEL: DUCK", C_WHITE, 1);
-    draw_text_box(16, 136, 208, &FONT_S, "HOME: BACK TO MENU", RGB(130, 140, 160), 1);
+    draw_text_box(16, 136, 208, &FONT_S, UI_BACK_HINT, RGB(130, 140, 160), 1);
     draw_text_box(16, 186, 208, &FONT_S, "PRESS PLAY TO START", RGB(255, 215, 70), 1);
 }
 
@@ -231,8 +231,7 @@ static int dino_tick(const arcade_input_t *in)
     arcade_save_when_silent();
                 dino_draw();
                 lcd_fill(20, 84, 200, 82, C_BLACK);
-                draw_text_box(24, 90, 192, &FONT_L, "GAME OVER", RGB(255, 90, 90), 1);
-                draw_text_box(24, 134, 192, &FONT_S, "PLAY: RETRY  HOME: MENU", C_WHITE, 1);
+                arcade_draw_gameover_banner("GAME OVER", RGB(255, 90, 90), dino.score, dino.score >= save_data.hi[GID_DINO] && dino.score > 0u);
                 return 0;
             }
         }
