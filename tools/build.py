@@ -37,6 +37,7 @@ LDR = OUT / "loader"
 sys.path.insert(0, str(SRC / "tools"))
 import fm1pkg_make  # noqa: E402
 import lz4blk  # noqa: E402
+import verify_deps  # noqa: E402
 
 APP_XIP = 0x02000120                # app.bin offset 0 in the XIP map; the SPL jumps here
 APP_SLOT = fm1pkg_make.APP_SLOT
@@ -304,6 +305,8 @@ def main():
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
                     help="smk37: the model name, pro (default), elite or mke (default: $MODEL, else pro)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
+    ap.add_argument("--allow-unverified-deps", action="store_true",
+                    help="Warn instead of failing on SDK/toolchain digest mismatch (non-release local builds only)")
     a = ap.parse_args()
     BOARD = (a.board or os.environ.get("BOARD") or "fm1").lower().replace("-", "")
     if BOARD not in BOARD_PREFIX:
@@ -332,9 +335,18 @@ def main():
         VERSION = m[1] + "." + m[2] + (("." + m[3]) if m[3] else "")
         name = f"cozy-fm1-games-{a.release}{suffix}.fwsc"
     fm1pkg_make.SDK = a.sdk
-    for rel, sha in SDK_SHA256.items():          # fail early without the SDK
-        if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
-            print(f"warning: SDK {rel} differs from AC79NN_SDK_V1.2.1; the package will not match the reference")
+    sdk_root = Path(a.sdk or os.environ.get("AC79_SDK", ""))
+    allow_unverified = (a.allow_unverified_deps or os.environ.get("ALLOW_UNVERIFIED_DEPS") == "1") and not a.release
+    dep_errors = verify_deps.verify_sdk(sdk_root, check_git_commit=False)
+    dep_errors += verify_deps.verify_toolchain(toolchain())
+    if dep_errors:
+        for err in dep_errors:
+            prefix = "warning" if allow_unverified else "error"
+            print(f"{prefix}: {err}", file=sys.stderr)
+        if not allow_unverified:
+            raise SystemExit(
+                "build: unverified SDK or toolchain input (pass --allow-unverified-deps for local non-release experiments)"
+            )
     OUT.mkdir(parents=True, exist_ok=True)
     ota = build_loader()
     img, syms, dis, rt = build_app()

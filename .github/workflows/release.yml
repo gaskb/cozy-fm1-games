@@ -21,15 +21,15 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.x'
+          python-version: '3.12'
 
       - name: Python packages
-        run: python3 -m pip install Pillow
+        run: python3 -m pip install --no-cache-dir -r requirements-ci.txt
 
       - name: JieLi toolchain (pkgman.jieliapp.com)
         run: sh tools/get_toolchain.sh
 
-      - name: JieLi AC79 SDK (three files of it are placed in the package)
+      - name: JieLi AC79 SDK (pinned commit and digests)
         run: |
           for i in 1 2 3; do                     # (gitee.com drops a clone now and then: try again)
             git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
@@ -38,6 +38,7 @@ jobs:
             sleep 20
           done
           test -d ~/fw-AC79_AIoT_SDK
+          python3 tools/verify_deps.py --sdk ~/fw-AC79_AIoT_SDK --toolchain ~/.jieli/toolchain
 
       - name: Build (the SMK-37 first, the FM-1 last, as the tests expect)
         run: |

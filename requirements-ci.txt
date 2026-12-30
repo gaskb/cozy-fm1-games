@@ -1,0 +1,2 @@
+# Pinned Python dependencies for firmware builds and host tests (CI & local)
+Pillow==11.2.1
