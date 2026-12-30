@@ -125,10 +125,67 @@ static void test_mode(uint8_t high)
     assert(hero_tick(&home) == 1 && bgm_enabled == 0u);
 }
 
+static void test_calibration_and_results(void)
+{
+    uint32_t first = HR_TRAVEL_FRAMES;
+    uint32_t delta50 = (50u * FS) / 1000u;
+    hero_cal_t corrupt = { HERO_CAL_MAGIC, HERO_CAL_VER, 0u, 999 };
+    arcade_input_t in;
+
+    /* 1. Out-of-range persisted calibration resets safely to 0 ms */
+    memset(host_blob, 0, sizeof host_blob);
+    assert(blob_save(HERO_CAL_BLOB, &corrupt, sizeof corrupt) == 0);
+    hero_enter();
+    assert(hr.cal_ms == 0);
+
+    /* 2. Calibration UI: adjust +50 ms, save, verify persistence across hero_enter() */
+    memset(&in, 0, sizeof in);
+    in.down_btns = 1u << BTN_EDIT;
+    assert(hero_tick(&in) == 0 && hr.st == HR_CALIB);
+    memset(&in, 0, sizeof in);
+    in.turn = 10; /* +50 ms */
+    assert(hero_tick(&in) == 0 && hr.cal_edit_ms == 50);
+    memset(&in, 0, sizeof in);
+    in.down_btns = 1u << BTN_PLAY; /* save */
+    assert(hero_tick(&in) == 0 && hr.st == HR_TITLE && hr.cal_ms == 50);
+
+    hr.cal_ms = 0;
+    hero_enter();
+    assert(hr.cal_ms == 50);
+
+    /* 3. With +50 ms latency compensation, pressing 50 ms after raw hit_frame is PERFECT,
+     * and completing the song enters HR_RESULTS with accurate stats and replay support. */
+    hr_start_track_ex(&track, 1u);
+    render_to(first + delta50);
+    tick(0u, 1u << 8, 50u); /* C#4 at raw +50ms -> effective 0ms -> PERFECT */
+    assert(hr.perfect_hits == 1u && hr.good_hits == 0u && hr.combo == 1u && hr.max_combo == 1u);
+
+    /* Let second note expire (miss) and advance past the final track event + HR_GOOD_FRAMES */
+    render_to(first + FS + delta50 + HR_GOOD_FRAMES + 100u);
+    tick(0u, 0u, 800u);
+    assert(hr.st == HR_RESULTS);
+    assert(hr.hits == 1u && hr.misses == 1u && hr.max_combo == 1u);
+    assert(hr_accuracy_pct() == 50u && hr.score == 21u);
+
+    /* Replay from HR_RESULTS resets stats and starts playing again */
+    tick(1u << BTN_PLAY, 0u, 25u);
+    assert(hr.st == HR_PLAY && hr.hits == 0u && hr.misses == 0u && hr.score == 0u);
+
+    /* Reset calibration back to 0 ms via REC inside HR_CALIB */
+    memset(&in, 0, sizeof in);
+    in.down_btns = 1u << BTN_HOME;
+    assert(hero_tick(&in) == 1);
+    hero_enter();
+    memset(&in, 0, sizeof in); in.down_btns = 1u << BTN_EDIT; assert(hero_tick(&in) == 0);
+    memset(&in, 0, sizeof in); in.down_btns = 1u << BTN_REC;  assert(hero_tick(&in) == 0 && hr.cal_edit_ms == 0);
+    memset(&in, 0, sizeof in); in.down_btns = 1u << BTN_PLAY; assert(hero_tick(&in) == 0 && hr.cal_ms == 0);
+}
+
 int main(void)
 {
     test_mode(0u);
     test_mode(1u);
+    test_calibration_and_results();
     puts("Synth Hero timing tests passed");
     return 0;
 }
