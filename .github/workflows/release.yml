@@ -51,15 +51,20 @@ jobs:
         run: sh tests/run_tests.sh
 
       - name: Release packages (tags only)
+        id: release_meta
         if: github.ref_type == 'tag'
         run: |
           V="${GITHUB_REF_NAME#v}"
+          IS_PRE=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import release_id; print("true" if release_id.parse_version(sys.argv[1])["is_prerelease"] else "false")' "$V")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
           BOARD=smk37 sh build.sh --release "$V"
           BOARD=smk37 MODEL=elite sh build.sh --release "$V"
           BOARD=smk37 MODEL=mke sh build.sh --release "$V"
           sh build.sh --release "$V"
           ls -l build/cozy-fm1-games-"$V"*.fwsc
           (cd build && sha256sum cozy-fm1-games-"$V"*.fwsc > SHA256SUMS)
+          python3 tools/validate_release.py --version "$V" --dir build
 
       - uses: actions/upload-artifact@v7
         with:
@@ -78,6 +83,8 @@ jobs:
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
+          prerelease: ${{ steps.release_meta.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.release_meta.outputs.prerelease != 'true' }}
           files: |
             build/cozy-fm1-games-[0-9]*.fwsc
             build/SHA256SUMS

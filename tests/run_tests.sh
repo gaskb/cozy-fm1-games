@@ -19,6 +19,7 @@ run() { echo "== $1"; shift; "$@" || fail=1; }
 [ -f build/cozy-fm1-games.fwsc ] || { echo "run ./build.sh first"; exit 1; }
 
 run "Build dependency manifest and digest verification (tools/verify_deps.py)" python3 tests/build_deps_test.py
+run "Release identities (incl. v1.0.0 & RC) and exact package validation" python3 tests/release_pkg_test.py
 run "Arcade high-score migration, failures and quiet saves (both boards)" sh tests/run_score_tests.sh
 run "Synth Hero audio-frame timing and pause/resume (both boards)" sh tests/run_hero_tests.sh
 run "All 16 arcade game mechanics and menu navigation (both boards)" sh tests/run_arcade_tests.sh

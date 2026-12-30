@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Python packages
+        run: python3 -m pip install --no-cache-dir -r requirements-ci.txt
+
+      - name: Static HAL / MMIO boundary check
+        run: |
+          python3 -c '
+          import sys
+          sys.path.insert(0, "tools")
+          import build
+          errs = build.mmio_check()
+          if errs:
+              print("\n".join(errs), file=sys.stderr)
+              raise SystemExit(1)
+          print("OK: HAL / MMIO boundaries clean")
+          '
+
+      - name: Build dependency & release identity/package tests
+        run: |
+          python3 tests/build_deps_test.py
+          python3 tests/release_pkg_test.py
+
+      - name: Host regression suites (FM-1 & SMK-37)
+        run: |
+          sh tests/run_score_tests.sh
+          sh tests/run_hero_tests.sh
+          sh tests/run_arcade_tests.sh
+          sh tests/run_score_limit_tests.sh
+          sh tests/run_prefs_tests.sh
+          sh tests/run_host.sh
+          BOARD=smk37 sh tests/run_host.sh
+          sh tests/run_host.sh tests/scripts/midi.txt
+          BOARD=smk37 sh tests/run_host.sh tests/scripts/smk37.txt
+          mkdir -p build/host
+          cc -O1 -Wall -Wno-unused-function -DBOARD_SMK37=1 -Ifirmware/hal -o build/host/smk_flash_test tests/smk_flash_test.c
+          ./build/host/smk_flash_test
+          cc -O1 -Wall -Wno-unused-function -o build/host/smk_wheel_test tests/smk_wheel_test.c
+          ./build/host/smk_wheel_test
+          cc -O1 -Wall -Wno-unused-function -o build/host/ldr_screen_test tests/ldr_screen_test.c
+          ./build/host/ldr_screen_test build/host
+
+      - name: Host sanitizer checks (ASan + UBSan)
+        run: |
+          mkdir -p build/host-san
+          SAN="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wno-unused-function"
+          for board in 0 1; do
+            cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/scores-$board tests/arcade_scores_test.c
+            ./build/host-san/scores-$board
+            cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/prefs-$board tests/arcade_prefs_test.c
+            ./build/host-san/prefs-$board
+            cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/hero-$board tests/hero_timing_test.c
+            ./build/host-san/hero-$board
+            cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/games-$board tests/arcade_games_test.c
+            ./build/host-san/games-$board
+            cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/limits-$board tests/arcade_score_limits_test.c
+            ./build/host-san/limits-$board
+          done

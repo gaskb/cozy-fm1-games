@@ -37,6 +37,7 @@ LDR = OUT / "loader"
 sys.path.insert(0, str(SRC / "tools"))
 import fm1pkg_make  # noqa: E402
 import lz4blk  # noqa: E402
+import release_id  # noqa: E402
 import verify_deps  # noqa: E402
 
 APP_XIP = 0x02000120                # app.bin offset 0 in the XIP map; the SPL jumps here
@@ -321,19 +322,16 @@ def main():
         BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"']
         BOARD_PREFIX[BOARD] = BOARD_PREFIX[BOARD].replace(MODELS["pro"], MODELS[model])
         suffix += "-" + model
-    PRODUCT = BOARD_PREFIX[BOARD] + ("00000" if BOARD == "fm1" else "0000")
-    name = f"cozy-fm1-games{suffix}.fwsc"
+    PRODUCT = release_id.product_id(BOARD, model, None)
+    name = release_id.package_filename(BOARD, model, None)
     if a.release:
-        m = re.fullmatch(r"(\d+)\.(\d+)(?:\.(\d+))?(-[A-Za-z0-9]+)?", a.release)
-        if not m:
-            raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix")
-        maj, mino, pat = int(m[1]), int(m[2]), int(m[3] or 0)
-        if BOARD == "fm1":
-            PRODUCT = f"{BOARD_PREFIX[BOARD]}{maj % 10}{mino:02d}{pat:02d}"
-        else:
-            PRODUCT = f"{BOARD_PREFIX[BOARD]}{maj % 10}{mino:02d}{pat % 10}"
-        VERSION = m[1] + "." + m[2] + (("." + m[3]) if m[3] else "")
-        name = f"cozy-fm1-games-{a.release}{suffix}.fwsc"
+        try:
+            parsed = release_id.parse_version(a.release)
+            PRODUCT = release_id.product_id(BOARD, model, parsed["raw"])
+        except ValueError as exc:
+            raise SystemExit(f"--release {a.release}: {exc}")
+        VERSION = parsed["app_ver"]
+        name = release_id.package_filename(BOARD, model, parsed["raw"])
     fm1pkg_make.SDK = a.sdk
     sdk_root = Path(a.sdk or os.environ.get("AC79_SDK", ""))
     allow_unverified = (a.allow_unverified_deps or os.environ.get("ALLOW_UNVERIFIED_DEPS") == "1") and not a.release
