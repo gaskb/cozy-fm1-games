@@ -11,6 +11,7 @@ static void reset_scores(void)
 {
     memset(&save_data, 0, sizeof save_data);
     memset(host_set, 0, sizeof host_set);
+    memset(host_blob, 0, sizeof host_blob);
     scores_dirty = scores_flush_req = scores_save_attempts = 0u;
     host_save_attempts = host_save_failures = 0u;
     fm1_ms = 0u;

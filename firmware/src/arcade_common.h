@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
 #include <stdint.h>
+#include "arcade_flash_journal.h"
 
 #define MAX_GAMES_SLOTS 32u
 #define SAVE_DATA_VER   2u
@@ -122,10 +123,17 @@ static void arcade_load_scores(void)
         GID_CIRCUS, GID_LADYBUG, GID_DIGDUG
     };
     uint16_t legacy_scores[sizeof legacy_ids];
+    uint8_t needs_repair = 0u;
     uint32_t i;
 
-    if (!settings_load(&save_data, sizeof save_data) && save_data.version == SAVE_DATA_VER)
+    if (!journal_load(1u, 0u, SCORE_BACKUP_BLOB, &save_data, sizeof save_data, &needs_repair) &&
+        save_data.version == SAVE_DATA_VER) {
+        if (needs_repair) {
+            scores_dirty = 1u;
+            arcade_save_when_silent();
+        }
         return;
+    }
 
     save_data.version = SAVE_DATA_VER;
     for (i = 0u; i < MAX_GAMES_SLOTS; i++) save_data.hi[i] = 0u;
@@ -147,7 +155,7 @@ static void arcade_flush_scores(void)
         return;
 
     scores_last_attempt_ms = fm1_ms;
-    if (!settings_save(&save_data, sizeof save_data)) {
+    if (!journal_save(1u, 0u, SCORE_BACKUP_BLOB, &save_data, sizeof save_data)) {
         scores_dirty = 0u;
         scores_flush_req = 0u;
         scores_save_attempts = 0u;

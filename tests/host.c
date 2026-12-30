@@ -150,11 +150,13 @@ static int blob_save(uint32_t i, const void *p, uint32_t n)
 {
     if (i >= NBLOB) return -1;
 #ifdef ARCADE_PREFS_TEST
-    host_blob_attempts++;
-    if (host_blob_failures) {
-        --host_blob_failures;
-        host_blob[i][0] = 0; /* emulate failure after erasing this blob */
-        return -1;
+    if (i == 0u) {
+        host_blob_attempts++;
+        if (host_blob_failures) {
+            --host_blob_failures;
+            host_blob[i][0] = 0; /* emulate failure after erasing this blob */
+            return -1;
+        }
     }
 #endif
     return host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i);

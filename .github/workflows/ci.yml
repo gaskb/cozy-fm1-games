@@ -41,6 +41,7 @@ jobs:
 
       - name: Host regression suites (FM-1 & SMK-37)
         run: |
+          sh tests/run_flash_journal_tests.sh
           sh tests/run_score_tests.sh
           sh tests/run_hero_tests.sh
           sh tests/run_arcade_tests.sh
@@ -63,6 +64,8 @@ jobs:
           mkdir -p build/host-san
           SAN="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wno-unused-function"
           for board in 0 1; do
+            cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -o build/host-san/journal-$board tests/flash_journal_test.c
+            ./build/host-san/journal-$board
             cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/scores-$board tests/arcade_scores_test.c
             ./build/host-san/scores-$board
             cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/prefs-$board tests/arcade_prefs_test.c

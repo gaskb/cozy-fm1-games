@@ -46,9 +46,13 @@ static void prefs_apply(void)
 
 static void prefs_load(void)
 {
+    uint8_t needs_repair = 0u;
     prefs = PREF_DEFAULTS;
-    if (blob_load(PREF_BLOB_SLOT, &prefs, sizeof prefs) || prefs.version != PREF_VERSION)
+    if (journal_load(0u, PREF_BLOB_SLOT, PREF_BACKUP_BLOB, &prefs, sizeof prefs, &needs_repair) ||
+        prefs.version != PREF_VERSION) {
         prefs = PREF_DEFAULTS;
+        needs_repair = 0u;
+    }
     if (prefs.music_level > PREF_VOLUME_MAX) prefs.music_level = PREF_DEFAULTS.music_level;
     if (prefs.sfx_level > PREF_VOLUME_MAX) prefs.sfx_level = PREF_DEFAULTS.sfx_level;
     if (prefs.music_on > 1u) prefs.music_on = PREF_DEFAULTS.music_on;
@@ -57,7 +61,10 @@ static void prefs_load(void)
     if (prefs.led_dim > 1u) prefs.led_dim = PREF_DEFAULTS.led_dim;
     if (prefs.category >= NUM_CATS) prefs.category = PREF_DEFAULTS.category;
     prefs_saved = prefs;
-    prefs_dirty = prefs_attempts = prefs_write_failed = 0u;
+    prefs_dirty = needs_repair;
+    prefs_attempts = prefs_write_failed = 0u;
+    prefs_changed_ms = fm1_ms;
+    prefs_settle_ms = 0u;
     prefs_apply();
 }
 
@@ -108,7 +115,7 @@ static void prefs_flush(void)
     if ((uint32_t)(fm1_ms - prefs_changed_ms) < prefs_settle_ms) return;
     if (prefs_attempts && (uint32_t)(fm1_ms - prefs_attempt_ms) < PREF_RETRY_MS) return;
     prefs_attempt_ms = fm1_ms;
-    if (blob_save(PREF_BLOB_SLOT, &prefs, sizeof prefs) == 0) {
+    if (journal_save(0u, PREF_BLOB_SLOT, PREF_BACKUP_BLOB, &prefs, sizeof prefs) == 0) {
         prefs_saved = prefs;
         prefs_dirty = prefs_attempts = prefs_write_failed = 0u;
     } else {
