@@ -4,6 +4,17 @@ English | [Italiano](CHANGELOG.it.md)
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.13.0] - 2026-12-30
+
+### Added
+- **Synth Hero latency calibration & song results** ([#19](https://github.com/gaskb/cozy-fm1-games/issues/19)): configurable ±150 ms latency compensation (manual ±5 ms step or tap-to-beat, persisted in dedicated journaled blobs `2`/`3` with range validation and reset) plus an end-of-song results screen showing score, accuracy, hits/misses, max combo, new high score, and one-press replay.
+- **OutRun progressive scenery** ([#20](https://github.com/gaskb/cozy-fm1-games/issues/20)): original fixed-point interpolated atmosphere evolving smoothly across checkpoints (Coastal Afternoon → Golden Sunset → Synthwave Dusk → Desert Dawn), with descending sun, shifting sky/mountain/palm palettes, procedural roadside grass accents, and pause/reset preservation.
+- Dual-board host regression tests for Synth Hero calibration/results (`tests/hero_timing_test.c`) and OutRun progressive scenery (`tests/outrun_scenery_test.c`), wired into PR CI and ASan/UBSan.
+
+### Changed
+- **Unified game UI & model-aware hints** ([#18](https://github.com/gaskb/cozy-fm1-games/issues/18)): standardized Pause and Game Over banners (`arcade_draw_pause_banner`, `arcade_draw_gameover_banner`) and FM-1 vs SMK-37 control labels (`HOME`/`PATCH`, `EDIT`/`PARA`, `KNOB1`/`K5`, `KNOB2`/`K6`, and SMK-37 screen cues in Synth Simon) across all 16 games.
+- Package identities: `FM-1_02701300`, `SMK-37 Pro_0270130`, `SMK-37 Elite_0270130`, `MKE-P37_0270130`.
+
 ## [0.12.0] - 2026-12-30
 
 ### Added
