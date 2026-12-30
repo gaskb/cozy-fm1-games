@@ -34,18 +34,18 @@ complete source under the same licence too.
 | `firmware/src/game_*.h`, `firmware/src/dinghy.c`, `firmware/src/arcade_settings_ui.h` | All game visuals, sprites, HUDs and menus are rendered procedurally in C by Gas (`gaskb`) — GPL-3.0-only | Cleared |
 | `photos/card.png`, `photos/*.gif`, `docs/settings.png` | Original emulator and hardware captures produced by Gas (`gaskb`) — GPL-3.0-only | Cleared |
 | `docs/screen.png` | Upstream Dinghy host emulator screenshot (zvenson) — GPL-3.0-only | Cleared |
-| `firmware/src/outrun_bgm.h` (`BGM_MAGICAL`, `BGM_BREEZE`, `BGM_SPLASH`) | Converted via `tools/mid2bgm.py` from third-party *OutRun* MIDI arrangements (original compositions © Sega / Hiroshi Kawaguchi) | **Unresolved — remediation required before `v1.0.0`** |
+| `firmware/src/outrun_bgm.h` (`BGM_MAGICAL`, `BGM_BREEZE`, `BGM_SPLASH`) | Converted via `tools/mid2bgm.py` from *OutRun* MIDI arrangements (original compositions © Sega / Hiroshi Kawaguchi); kept intentionally as a non-commercial fan homage | Documented homage (retained by maintainer decision) |
 
 ## Project branding & logo
 
 Upstream Dinghy ships `assets/logo.svg` and `assets/logo.png` carrying the designburg signet (Copyright © designburg, all rights reserved, not under the GPL). Because Cozy FM-1 Games is a fork, those upstream logo files have been removed from this repository so no non-GPL branding is redistributed. Firmware Hub listings use the project's own gameplay screenshot (`photos/card.png`).
 
-## Open provenance & remediation gaps
+## Open provenance notes
 
-| Gap | Impact | Remediation & Estimate |
-| --- | --- | --- |
-| Third-party *OutRun* MIDI arrangements in `firmware/src/outrun_bgm.h` (used by OutRun radio and Synth Hero) | Copyrighted musical compositions without a public redistribution licence | Replace all three tracks with original, licence-clean synthwave/arcade compositions and update track titles/tests before `v1.0.0` (estimate: 8 abeti; tracked in follow-up issue) |
-| Dedicated Cozy FM-1 Games vector logo (optional) | None — `photos/card.png` already serves as the Firmware Hub artwork | Optional original SVG/PNG branding if desired later (estimate: 2 abeti) |
+| Item | Status & Maintainer Decision |
+| --- | --- |
+| *OutRun* MIDI arrangements in `firmware/src/outrun_bgm.h` (used by OutRun radio and Synth Hero) | Original compositions © Sega / Hiroshi Kawaguchi. Kept intentionally as a non-commercial fan tribute rather than replaced; downstream redistributors should review applicable copyright rules in their jurisdiction. |
+| Dedicated Cozy FM-1 Games vector logo (optional) | Upstream Dinghy `designburg` signet removed; `photos/card.png` serves as the Firmware Hub artwork. Optional original SVG/PNG logo may be added later (estimate: 2 abeti). |
 
 ## Trademarks
 

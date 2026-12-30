@@ -4,6 +4,17 @@ English | [Italiano](CHANGELOG.it.md)
 
 All notable changes to **Cozy FM-1 Games** are documented in this file.
 
+## [0.12.0] - 2026-12-30
+
+### Added
+- **Power-fail-safe flash persistence** ([#14](https://github.com/gaskb/cozy-fm1-games/issues/14)): two-copy journal (`firmware/src/arcade_flash_journal.h`) staging validated backups in `blob 6` (high scores) and `blob 1` (preferences) before committing `v0.11.x`-compatible records to `SETTINGS_AT` and `blob 0`, with NOR fault-injection tests across both boards and rollback documentation (`docs/FLASH-RECOVERY.md`).
+- **PR CI & exact release package validation** ([#15](https://github.com/gaskb/cozy-fm1-games/issues/15)): automatic PR/push CI workflow (`.github/workflows/ci.yml`) running HAL/MMIO checks, dual-board host regressions, and ASan + UBSan; deterministic release identities (`tools/release_id.py`) covering `v1.0.0` and non-colliding `-rcN` prereleases; pre-upload verification of all four exact `.fwsc` packages and `SHA256SUMS` (`tools/validate_release.py`).
+- **Reproducible build dependencies** ([#16](https://github.com/gaskb/cozy-fm1-games/issues/16)): pinned JieLi AC79 SDK commit/digests, JieLi Linux toolchain binary digests, and Python/Pillow versions in `tools/build_deps.json` and `requirements-ci.txt`, enforced by `tools/verify_deps.py`, `tools/build.py`, and `tools/get_toolchain.sh` (`docs/BUILD-DEPS.md`).
+
+### Changed
+- **Asset & licensing audit** ([#17](https://github.com/gaskb/cozy-fm1-games/issues/17)): documented provenance and licences for all distributed resources in `LICENSING.md` and removed upstream non-GPL Dinghy logo files (`assets/logo.svg`, `assets/logo.png`).
+- Package identities: `FM-1_02701200`, `SMK-37 Pro_0270120`, `SMK-37 Elite_0270120`, `MKE-P37_0270120`.
+
 ## [0.11.1] - 2026-12-29
 
 ### Fixed
