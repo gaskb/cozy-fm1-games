@@ -5,15 +5,51 @@
 
 enum { OR_TITLE = 0, OR_PLAY = 1, OR_PAUSE = 2, OR_OVER = 3 };
 
-#define OR_SKY0 RGB(20, 12, 55)
-#define OR_SKY1 RGB(65, 25, 95)
-#define OR_SKY2 RGB(150, 45, 90)
-#define OR_SKY3 RGB(230, 105, 55)
-#define OR_SUN  RGB(255, 210, 60)
-#define OR_MTN  RGB(35, 18, 52)
+#define OR_CP_FIRST   (600u * 128u)
+#define OR_CP_STEP    (500u * 128u)
+#define OR_NUM_PHASES 4u
 
-#define OR_GRASS_A RGB(24, 155, 55)
-#define OR_GRASS_B RGB(18, 125, 42)
+typedef struct {
+    uint16_t sky[4];
+    uint16_t sun;
+    int16_t  sun_y;
+    uint16_t mtn;
+    uint16_t grass_a;
+    uint16_t grass_b;
+    uint16_t grass_tex;
+    uint16_t palm_a;
+    uint16_t palm_b;
+} or_biome_t;
+
+/* Four original atmospheric stages interpolated smoothly across checkpoints:
+ * 0 Coastal Afternoon -> 1 Golden Sunset -> 2 Synthwave Dusk -> 3 Desert Dawn -> (cycles) */
+static const or_biome_t OR_BIOMES[OR_NUM_PHASES] = {
+    { /* 0: Coastal Afternoon */
+        { RGB(22, 96, 196), RGB(48, 138, 224), RGB(98, 182, 238), RGB(164, 218, 244) },
+        RGB(255, 244, 150), 34, RGB(46, 86, 136),
+        RGB(26, 162, 58), RGB(18, 132, 44), RGB(44, 188, 72),
+        RGB(28, 170, 62), RGB(48, 212, 82)
+    },
+    { /* 1: Golden Sunset */
+        { RGB(20, 12, 55), RGB(65, 25, 95), RGB(150, 45, 90), RGB(230, 105, 55) },
+        RGB(255, 210, 60), 54, RGB(35, 18, 52),
+        RGB(142, 126, 42), RGB(114, 96, 32), RGB(178, 148, 54),
+        RGB(92, 118, 42), RGB(132, 156, 52)
+    },
+    { /* 2: Synthwave Dusk */
+        { RGB(10, 8, 28), RGB(28, 14, 62), RGB(76, 22, 94), RGB(145, 36, 110) },
+        RGB(255, 92, 120), 76, RGB(22, 10, 38),
+        RGB(28, 26, 68), RGB(20, 18, 52), RGB(56, 38, 108),
+        RGB(22, 58, 76), RGB(36, 92, 112)
+    },
+    { /* 3: Desert Dawn */
+        { RGB(34, 42, 96), RGB(98, 66, 128), RGB(194, 102, 116), RGB(248, 172, 112) },
+        RGB(255, 228, 120), 52, RGB(72, 46, 78),
+        RGB(168, 144, 92), RGB(140, 118, 72), RGB(196, 172, 114),
+        RGB(78, 142, 74), RGB(108, 178, 92)
+    }
+};
+
 #define OR_ROAD_A  RGB(55, 58, 66)
 #define OR_ROAD_B  RGB(48, 50, 58)
 #define OR_CURB_R  RGB(230, 45, 45)
@@ -32,6 +68,8 @@ static struct {
     int32_t target_curve;
     uint32_t seg_rem;   /* distance until next curve change */
     uint32_t next_cp;   /* next checkpoint in road units (wrap-safe) */
+    uint32_t cp_start_pos;
+    uint16_t cp_count;
     uint16_t time_s;
     uint16_t score;
     uint8_t st, bgm_mode, new_hi, crash_t, cp_flash;
@@ -44,6 +82,37 @@ static struct {
     } cars[OR_NCARS];
 } orun;
 
+static uint16_t or_lerp_rgb565(uint16_t a, uint16_t b, uint32_t t)
+{
+    uint32_t it = 256u - t;
+    uint32_t ar = (a >> 11) & 31u, ag = (a >> 5) & 63u, ab = a & 31u;
+    uint32_t br = (b >> 11) & 31u, bg = (b >> 5) & 63u, bb = b & 31u;
+    uint32_t r = (ar * it + br * t + 128u) >> 8;
+    uint32_t g = (ag * it + bg * t + 128u) >> 8;
+    uint32_t bl = (ab * it + bb * t + 128u) >> 8;
+    return (uint16_t)((r << 11) | (g << 5) | bl);
+}
+
+static void or_eval_scenery(or_biome_t *out)
+{
+    uint32_t span = orun.next_cp - orun.cp_start_pos;
+    uint32_t prog = orun.pos - orun.cp_start_pos;
+    uint32_t t = (span == 0u || prog >= span) ? 255u : ((prog * 256u) / span);
+    const or_biome_t *a = &OR_BIOMES[orun.cp_count % OR_NUM_PHASES];
+    const or_biome_t *b = &OR_BIOMES[(orun.cp_count + 1u) % OR_NUM_PHASES];
+    uint32_t i;
+
+    for (i = 0u; i < 4u; i++) out->sky[i] = or_lerp_rgb565(a->sky[i], b->sky[i], t);
+    out->sun = or_lerp_rgb565(a->sun, b->sun, t);
+    out->sun_y = (int16_t)(a->sun_y + (((int32_t)(b->sun_y - a->sun_y) * (int32_t)t) >> 8));
+    out->mtn = or_lerp_rgb565(a->mtn, b->mtn, t);
+    out->grass_a = or_lerp_rgb565(a->grass_a, b->grass_a, t);
+    out->grass_b = or_lerp_rgb565(a->grass_b, b->grass_b, t);
+    out->grass_tex = or_lerp_rgb565(a->grass_tex, b->grass_tex, t);
+    out->palm_a = or_lerp_rgb565(a->palm_a, b->palm_a, t);
+    out->palm_b = or_lerp_rgb565(a->palm_b, b->palm_b, t);
+}
+
 static const uint16_t OR_CAR_COLS[3] = {
     RGB(60, 150, 255),
     RGB(255, 215, 50),
@@ -52,36 +121,39 @@ static const uint16_t OR_CAR_COLS[3] = {
 
 static void or_draw_top(void)
 {
-    int32_t sx;
+    or_biome_t sc;
+    int32_t sx, sy;
     char hud1[17] = "TIME 45  KMH 000";
     char hud2[14] = "SCR 00000", hi[10] = "HI 00000";
     const char *trk = (orun.bgm_mode == 2u) ? "MAGICAL" :
                       (orun.bgm_mode == 3u) ? "BREEZE" :
                       (orun.bgm_mode == 4u) ? "SPLASH" : "BGM OFF";
 
-    cv_begin(240, 120, OR_SKY0);
-    cv_rect(0, 30, 240, 30, OR_SKY1);
-    cv_rect(0, 60, 240, 30, OR_SKY2);
-    cv_rect(0, 90, 240, 30, OR_SKY3);
+    or_eval_scenery(&sc);
+    cv_begin(240, 120, sc.sky[0]);
+    cv_rect(0, 30, 240, 30, sc.sky[1]);
+    cv_rect(0, 60, 240, 30, sc.sky[2]);
+    cv_rect(0, 90, 240, 30, sc.sky[3]);
 
-    /* Retro sunset sun with scanline stripes */
+    /* Retro sun descending smoothly toward the horizon across checkpoints */
     sx = 120 + ((orun.sky_x >> 2) % 240);
     if (sx < -40) sx += 240;
     if (sx > 280) sx -= 240;
-    cv_rect(sx - 24, 52, 48, 36, OR_SUN);
-    cv_rect(sx - 28, 60, 56, 28, OR_SUN);
-    cv_rect(sx - 28, 72, 56, 2, OR_SKY2);
-    cv_rect(sx - 28, 78, 56, 3, OR_SKY2);
-    cv_rect(sx - 28, 84, 56, 4, OR_SKY3);
+    sy = (int32_t)sc.sun_y;
+    cv_rect(sx - 24, sy, 48, 36, sc.sun);
+    cv_rect(sx - 28, sy + 8, 56, 28, sc.sun);
+    cv_rect(sx - 28, sy + 20, 56, 2, sc.sky[2]);
+    cv_rect(sx - 28, sy + 26, 56, 3, sc.sky[2]);
+    cv_rect(sx - 28, sy + 32, 56, 4, sc.sky[3]);
 
     /* Distant mountain silhouette */
     {
         int32_t i, off = orun.sky_x;
         for (i = -2; i < 8; i++) {
             int32_t mx = ((i * 48 + off) % 336) - 48;
-            cv_rect(mx, 102, 36, 18, OR_MTN);
-            cv_rect(mx + 8, 94, 20, 8, OR_MTN);
-            cv_rect(mx + 14, 88, 8, 6, OR_MTN);
+            cv_rect(mx, 102, 36, 18, sc.mtn);
+            cv_rect(mx + 8, 94, 20, 8, sc.mtn);
+            cv_rect(mx + 14, 88, 8, 6, sc.mtn);
         }
     }
 
@@ -102,7 +174,7 @@ static void or_draw_top(void)
     cv_blit(0, 0);
 }
 
-static void or_draw_palm(int32_t x, int32_t y, int32_t h)
+static void or_draw_palm(int32_t x, int32_t y, int32_t h, uint16_t col_a, uint16_t col_b)
 {
     int32_t w = h / 6;
     if (w < 2) w = 2;
@@ -110,8 +182,8 @@ static void or_draw_palm(int32_t x, int32_t y, int32_t h)
     /* Trunk */
     cv_rect(x - w / 2, y - h, w, h, RGB(120, 72, 35));
     /* Crown */
-    cv_rect(x - h / 3, y - h - w, (h * 2) / 3, w * 2, RGB(30, 175, 65));
-    cv_rect(x - h / 2, y - h, h, w, RGB(45, 210, 80));
+    cv_rect(x - h / 3, y - h - w, (h * 2) / 3, w * 2, col_a);
+    cv_rect(x - h / 2, y - h, h, w, col_b);
 }
 
 static void or_draw_player_car(int32_t tilt)
@@ -138,14 +210,17 @@ static void or_draw_player_car(int32_t tilt)
 
 static void or_draw_road(void)
 {
+    or_biome_t sc;
     int32_t y;
     int32_t i;
 
-    cv_begin(240, 120, OR_GRASS_A);
+    or_eval_scenery(&sc);
+    cv_begin(240, 120, sc.grass_a);
 
     for (y = 0; y < 120; y++) {
         uint32_t z = 2400u / (uint32_t)(y + 6);
         uint32_t band = ((z + (orun.pos >> 3)) >> 4) & 1u;
+        uint32_t tex = ((z + (orun.pos >> 3)) >> 3) & 3u;
         int32_t rw = 8 + (y * 96) / 119;
         int32_t inv_y = 119 - y;
         int32_t curve_dx = (orun.curve * inv_y * inv_y) >> 14;
@@ -153,8 +228,15 @@ static void or_draw_road(void)
         int32_t cx = 120 + curve_dx - player_dx;
         int32_t cw = 2 + (y * 9) / 119;
 
-        /* Grass stripe */
-        cv_rect(0, y, 240, 1, band ? OR_GRASS_A : OR_GRASS_B);
+        /* Evolving roadside grass stripe + procedural roadside texture accent */
+        cv_rect(0, y, 240, 1, band ? sc.grass_a : sc.grass_b);
+        if (tex == 0u && y > 10) {
+            int32_t tw = 4 + (y >> 3);
+            int32_t lx = cx - rw - cw - tw - 6;
+            int32_t rx = cx + rw + cw + 6;
+            if (lx > 0) cv_rect(lx, y, tw, 1, sc.grass_tex);
+            if (rx < 240) cv_rect(rx, y, tw, 1, sc.grass_tex);
+        }
         /* Curbs */
         cv_rect(cx - rw - cw, y, cw, 1, band ? OR_CURB_R : OR_CURB_W);
         cv_rect(cx + rw, y, cw, 1, band ? OR_CURB_R : OR_CURB_W);
@@ -179,8 +261,8 @@ static void or_draw_road(void)
             int32_t player_dx = (orun.player_x * ty) / 119;
             int32_t cx = 120 + curve_dx - player_dx;
             int32_t h = 10 + (ty * 34) / 119;
-            or_draw_palm(cx - rw - h / 2 - 4, ty, h);
-            or_draw_palm(cx + rw + h / 2 + 4, ty, h);
+            or_draw_palm(cx - rw - h / 2 - 4, ty, h, sc.palm_a, sc.palm_b);
+            or_draw_palm(cx + rw + h / 2 + 4, ty, h, sc.palm_a, sc.palm_b);
         }
     }
 
@@ -218,7 +300,9 @@ static void or_start(void)
     orun.curve = 0;
     orun.target_curve = 0;
     orun.seg_rem = 180u;
-    orun.next_cp = 600u * 128u;
+    orun.next_cp = OR_CP_FIRST;
+    orun.cp_start_pos = 0u;
+    orun.cp_count = 0u;
     orun.time_s = 45u;
     orun.score = 0u;
     orun.new_hi = 0u;
@@ -311,7 +395,9 @@ static void or_step(uint32_t keys_held, uint32_t btns_held, int32_t enc_turn)
     orun.score = arcade_score_add(orun.score, ((previous_pos & 127u) + (uint32_t)orun.speed) >> 7);
     if (arcade_record_hi(GID_OUTRUN, orun.score)) orun.new_hi = 1u;
     if ((int32_t)(orun.pos - orun.next_cp) >= 0) {
-        orun.next_cp += 500u * 128u;
+        orun.cp_start_pos = orun.next_cp;
+        orun.next_cp += OR_CP_STEP;
+        orun.cp_count++;
         orun.time_s = (uint16_t)(orun.time_s + 15u);
         if (orun.time_s > 99u) orun.time_s = 99u;
         orun.cp_flash = 25u;

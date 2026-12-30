@@ -23,6 +23,7 @@ run "Release identities (incl. v1.0.0 & RC) and exact package validation" python
 run "Power-fail-safe flash journal NOR fault injection (both boards)" sh tests/run_flash_journal_tests.sh
 run "Arcade high-score migration, failures and quiet saves (both boards)" sh tests/run_score_tests.sh
 run "Synth Hero audio-frame timing and pause/resume (both boards)" sh tests/run_hero_tests.sh
+run "OutRun progressive checkpoint scenery and pause/reset (both boards)" sh tests/run_outrun_tests.sh
 run "All 16 arcade game mechanics and menu navigation (both boards)" sh tests/run_arcade_tests.sh
 run "All 16 arcade score limits and HUD widths (both boards)" sh tests/run_score_limit_tests.sh
 run "Arcade preferences, independent audio, validation and flash retries (both boards)" sh tests/run_prefs_tests.sh

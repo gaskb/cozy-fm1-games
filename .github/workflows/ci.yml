@@ -44,6 +44,7 @@ jobs:
           sh tests/run_flash_journal_tests.sh
           sh tests/run_score_tests.sh
           sh tests/run_hero_tests.sh
+          sh tests/run_outrun_tests.sh
           sh tests/run_arcade_tests.sh
           sh tests/run_score_limit_tests.sh
           sh tests/run_prefs_tests.sh
@@ -72,6 +73,8 @@ jobs:
             ./build/host-san/prefs-$board
             cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/hero-$board tests/hero_timing_test.c
             ./build/host-san/hero-$board
+            cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/outrun-$board tests/outrun_scenery_test.c
+            ./build/host-san/outrun-$board
             cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/games-$board tests/arcade_games_test.c
             ./build/host-san/games-$board
             cc $SAN -DBOARD_SMK37=$board -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host-san/limits-$board tests/arcade_score_limits_test.c
