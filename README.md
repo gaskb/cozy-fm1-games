@@ -14,7 +14,22 @@ English | [Italiano](README.it.md)
 | :---: | :---: | :---: |
 | ![Menu](photos/menu.gif) | ![OutRun Title](photos/outrun-title.gif) | ![OutRun Play](photos/outrun-play.gif) |
 
-## What's New in `v0.11.1`
+## What's New in `v0.13.0`
+
+- **Synth Hero latency calibration & song results**: configurable ±150 ms audio/visual latency compensation (`EDIT` or `FX` from Synth Hero's title screen: manual ±5 ms steps or tap-to-beat, persisted in journaled blobs `2`/`3` with `REC` reset) plus an end-of-song results screen with score, accuracy, hits/misses, max combo, new high score, and one-press replay.
+- **OutRun progressive scenery**: smooth fixed-point interpolated atmosphere evolving across checkpoints (Coastal Afternoon → Golden Sunset → Synthwave Dusk → Desert Dawn), with descending sun, shifting sky/mountain/palm palettes, procedural roadside grass accents, and pause/reset preservation.
+- **Unified game UI & model-aware hints**: standardized Pause and Game Over banners and FM-1 vs SMK-37 control labels (`HOME`/`PATCH`, `EDIT`/`PARA`, `KNOB1`/`K5`, `KNOB2`/`K6`, and SMK-37 screen cues in Synth Simon) across all 16 games.
+- Dual-board host regression tests for Synth Hero calibration/results (`tests/hero_timing_test.c`) and OutRun scenery (`tests/outrun_scenery_test.c`), wired into PR CI and ASan/UBSan.
+- Package identities: `FM-1_02701300`, `SMK-37 Pro_0270130`, `SMK-37 Elite_0270130`, `MKE-P37_0270130`.
+
+## Highlights from `v0.12.0`
+
+- **Power-fail-safe flash persistence**: two-copy journal (`firmware/src/arcade_flash_journal.h`) staging validated backups in `blob 6` (high scores) and `blob 1` (preferences) before committing `v0.11.x`-compatible records, verified with NOR fault-injection tests on both boards ([flash recovery guide](docs/FLASH-RECOVERY.md)).
+- **PR CI & exact release package validation**: automatic PR/push CI (`.github/workflows/ci.yml`) with HAL/MMIO checks, dual-board host regressions, and ASan + UBSan; deterministic release identities (`tools/release_id.py`) and pre-upload validation of all four `.fwsc` packages + `SHA256SUMS` (`tools/validate_release.py`).
+- **Reproducible build dependencies & licensing audit**: pinned JieLi SDK, toolchain, and Python digests (`tools/build_deps.json`, [build dependency notes](docs/BUILD-DEPS.md)) and full asset provenance in [LICENSING.md](LICENSING.md).
+- Package identities: `FM-1_02701200`, `SMK-37 Pro_0270120`, `SMK-37 Elite_0270120`, `MKE-P37_0270120`.
+
+## Highlights from `v0.11.1`
 
 - **OutRun** applies a station selected during pause on resume, including OFF, and keeps the playback clock when the station is unchanged.
 - **Pac-Man** includes level completion and frightened ghost bonuses in the record immediately.
@@ -46,7 +61,7 @@ Press **`EDIT`** (`PARA` on SMK-37) from the arcade menu. Turn `KNOB1`/`SELECT` 
 
 SMK-37 Pro, Elite and MKE-P37 use button/pad LEDs with no exposed global intensity control, so the LED row is omitted. On those models `SELECT` is K2, `KNOB1` is K5 and `KNOB2` is K6; [model notes](docs/SMK37.md) describe the panel mapping.
 
-Changes apply immediately in RAM. On leaving settings, the firmware saves once audio has drained. The last category saves after five seconds of inactivity in the arcade menu. Wait until `SAVING` disappears before powering off; `SAVE ERROR` means the retry budget was exhausted. Open settings and leave with `HOME` to retry. Resetting records uses the existing score sector; normal preference saves use a separate CRC-protected blob so high scores remain readable by v0.10.2. A power interruption during a sector write can still invalidate that sector.
+Changes apply immediately in RAM. On leaving settings, the firmware saves once audio has drained. The last category saves after five seconds of inactivity in the arcade menu. Wait until `SAVING` disappears before powering off; `SAVE ERROR` means the retry budget was exhausted. Open settings and leave with `HOME` to retry. Since `v0.12.0`, high scores (`SETTINGS_AT` + `blob 6`), preferences (`blob 0` + `blob 1`), and Synth Hero calibration (`blob 2` + `blob 3`) use a power-fail-safe two-copy flash journal so an interrupted write recovers automatically from the validated backup while staying compatible with `v0.11.x`; see [flash recovery notes](docs/FLASH-RECOVERY.md).
 
 ## Highlights from `v0.10.2`
 
@@ -66,12 +81,12 @@ Changes apply immediately in RAM. On leaving settings, the firmware saves once a
 
 Download the package for your exact keyboard model from the [latest release](https://github.com/gaskb/cozy-fm1-games/releases/latest). Firmware packages are also available through [The Firmware Hub](https://thefirmwarehub.com/).
 
-| Model | v0.11.1 package |
+| Model | v0.13.0 package |
 | --- | --- |
-| FM-1 | `cozy-fm1-games-0.11.1.fwsc` |
-| SMK-37 Pro | `cozy-fm1-games-0.11.1-smk37.fwsc` |
-| SMK-37 Elite | `cozy-fm1-games-0.11.1-smk37-elite.fwsc` |
-| MKE-P37 | `cozy-fm1-games-0.11.1-smk37-mke.fwsc` |
+| FM-1 | `cozy-fm1-games-0.13.0.fwsc` |
+| SMK-37 Pro | `cozy-fm1-games-0.13.0-smk37.fwsc` |
+| SMK-37 Elite | `cozy-fm1-games-0.13.0-smk37-elite.fwsc` |
+| MKE-P37 | `cozy-fm1-games-0.13.0-smk37-mke.fwsc` |
 
 Connect the keyboard by USB and follow the Firmware Hub installer. Alternatively, from this repository with Python 3 and the MIDI dependencies installed:
 
@@ -81,7 +96,7 @@ python3 tools/fm1_install.py --info
 python3 tools/fm1_install.py PATH_TO_MODEL_PACKAGE.fwsc
 ```
 
-The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes) and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.11.0](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.11.0); v0.11.1 uses the same score and preference formats. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
+The installer checks the device model. Keep USB connected until installation completes. If interrupted and the device remains in update mode, reconnect USB and run the same installation again. On the FM-1, hold **OCT−** at power-on to enter USB rescue. See [recovery details](docs/RULES.md#when-it-crashes), [flash recovery notes](docs/FLASH-RECOVERY.md), and [SMK-37 model notes](docs/SMK37.md). For a firmware rollback, use the matching package from [v0.12.0](https://github.com/gaskb/cozy-fm1-games/releases/tag/v0.12.0); `v0.13.0` keeps the `v0.11.x`/`v0.12.0` score and preference formats. Returning to another firmware family or an older score format may reset records. Legacy scores already overwritten by v0.10.0 cannot be recovered by migration.
 
 ## Highlights from `v0.10.0`
 
@@ -100,10 +115,10 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 1. **Gorillas** *(FM-1)* — Dual-knob artillery duel (`KNOB1` angle, `KNOB2` power), destructible skyscraper craters, wind, and `1P VS CPU` / `2P DUEL` modes.
 2. **Synth Simon** *(FM-1)* — FM audio-visual memory game synced to physical key LEDs (with dim glow landmarks); Classic (`C4, E4, G4, C5`) & Maestro (`C4..B4`) modes.
-3. **Synth Hero** *(FM-1)* — Guitar Hero-style rhythm game synced to the OutRun MIDI tracks! **BASE** mode (7 white keys `C..B`) & **HIGH** mode (12 chromatic keys including `#`/`b`).
+3. **Synth Hero** *(FM-1)* — Guitar Hero-style rhythm game synced to the OutRun MIDI tracks! **BASE** mode (7 white keys `C..B`) & **HIGH** mode (12 chromatic keys including `#`/`b`), ±150 ms latency calibration (`EDIT`/`FX` from title), and end-of-song accuracy/combo results.
 4. **2048** *(Puzzle)* — Cozy 4×4 tile-sliding puzzle with pentatonic merge SFX, 5-digit high score, and endless mode past 2048.
 5. **Tetris** *(Puzzle)* — Classic 10×20 board, all 7 tetrominoes with wall kicks, NEXT preview, **Korobeiniki 2-voice chiptune BGM** (`FX` toggles music), 2× fast drop (`D` / `F` / `SEL` / `REC`).
-6. **OutRun** *(Arcade)* — Pseudo-3D raster road racer with sunset parallax, palm trees, traffic car, checkpoints, and full-length **Magical Sound Shower / Passing Breeze / Splash Wave** on Audio Engine v3 (7 dynamic YM2151 FM patches + 8-piece 80s PCM drum kit; `FX` cycles radio from title screen or mid-race).
+6. **OutRun** *(Arcade)* — Pseudo-3D raster road racer with progressive checkpoint scenery (Afternoon → Sunset → Synthwave Dusk → Desert Dawn), palm trees, traffic car, and full-length **Magical Sound Shower / Passing Breeze / Splash Wave** on Audio Engine v3 (7 dynamic YM2151 FM patches + 8-piece 80s PCM drum kit; `FX` cycles radio from title screen or mid-race).
 7. **Arkanoid** *(Arcade)* — 5×9 colored bricks, smooth Q8 fixed-point physics, **rotary paddle control via `KNOB1` / `SELECT`**, 3 lives, level progression.
 8. **Galaga** *(Arcade)* — Scrolling starfield, swaying alien formation, dive-bombers, twin-laser starfighter.
 9. **Frogger** *(Arcade)* — Classic 13-row road & river crossing with 5 home lilypads.
@@ -129,6 +144,7 @@ High scores are saved to flash (`STORE_MAGIC = "SNK1"`) after Game Over or **`HO
 | **Gorillas** | `KNOB2` / `C#`–`D` / `ENV`–`SEL` | Adjust power (`15..99`) |
 | **Gorillas** | `PLAY` / `REC` / `F` | Throw banana |
 | **Synth Simon** | `C4, E4, G4, C5` (Classic) / `C4..B4` (Maestro) | Repeat LED + FM sequence |
+| **Synth Hero** | `EDIT` / `FX` (from title) | Open ±150 ms latency calibration (`REC` resets to 0 ms) |
 | **2048** | `C` / `E` / `C#`–`D#` / `D` (or `OCT` / `ENV` / `SEL`) | Slide tiles |
 | **Snake** | `C` / `D` / `E` / `C#`–`D#` | Left / Down / Right / Up |
 | **Snake** | `KNOB1` / `SELECT` | Turn left / right (90°) |
@@ -166,13 +182,13 @@ Active buttons and piano keys light up automatically from each game's descriptor
 
 ## Build
 
-Requires Docker (on macOS/Windows) or Linux x86-64, the JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK`:
+Requires Docker (on macOS/Windows) or Linux x86-64, the pinned JieLi toolchain (`./tools/get_toolchain.sh`), and `fw-AC79_AIoT_SDK` (see [build dependencies](docs/BUILD-DEPS.md)):
 
 ```sh
-JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.11.1
+JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" ./build.sh --release 0.13.0
 ```
 
-Output package: `build/cozy-fm1-games-0.11.1.fwsc` (identity `FM-1_02701101`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
+Output package: `build/cozy-fm1-games-0.13.0.fwsc` (identity `FM-1_02701300`). See [SMK-37 builds](docs/SMK37.md) for the other model variants.
 
 ## Development and verification
 
@@ -189,6 +205,8 @@ sh tests/run_hero_tests.sh
 sh tests/run_arcade_tests.sh
 sh tests/run_score_limit_tests.sh
 sh tests/run_prefs_tests.sh
+sh tests/run_flash_journal_tests.sh
+sh tests/run_outrun_tests.sh
 ```
 
 The simulator saves screens and audio under `build/host/`. The timing suite uses a synthetic event fixture; the arcade suite runs deterministic game-state assertions. The full package/OTA test suite runs after building all model packages (FM-1 last): `sh tests/run_tests.sh`.
